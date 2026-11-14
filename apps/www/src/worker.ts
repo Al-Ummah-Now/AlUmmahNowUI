@@ -23,6 +23,7 @@ import { writeSnapshots } from './lib/snapshot-writer';
 import { passkeyFilesResponse } from './lib/well-known';
 import { withReleaseCheck } from './lib/release-check';
 import { sanitizeLogError } from '../../../packages/render/src/urls';
+import { withStreetVariant } from '../../../packages/render/src/street-variant';
 
 /** A client never chooses the theme or features header Astro reads. */
 function stripThemeHeader(request: Request): Request {
@@ -61,7 +62,9 @@ const site = {
       out.headers.set(THEME_SOURCE_HEADER, theme.source);
       return out;
     };
-    const served = await withHtmlCache(request, cache, waitUntil, render, Date.now, undefined, cfg.version, theme?.id ?? '', features ? featuresToken(features) : '');
+    const cached = await withHtmlCache(request, cache, waitUntil, render, Date.now, undefined, cfg.version, theme?.id ?? '', features ? featuresToken(features) : '');
+    // The street's tile variant, per response after the cache read (never in the cached copy)
+    const served = withStreetVariant(cached, request);
     const response = root ? rootResponse(served, new URL(request.url).pathname.split('/')[1] ?? 'en') : served;
     return applySecurityHeaders(response, cfg, new URL(request.url).pathname);
   },
