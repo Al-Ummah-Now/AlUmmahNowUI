@@ -69,7 +69,7 @@ const generatedText = quran?.body ?? (post.slides.map((slide) => slide.alt).join
   <PostEngagement postRef={ref} locale={locale} likes={post.likes} comments={post.comments} discussion={full} />
 </article>
 
-<style>
+<style is:global>
   .designed-card-copy { white-space: pre-wrap; }
   .designed-card-slides { margin-inline: calc(-0.5 * var(--gutter)); }
 </style>
