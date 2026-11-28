@@ -34,7 +34,7 @@ const articleBody = full && post.article?.body ? renderMarkdown(post.article.bod
       {safeHttpsUrl(post.article.url) && <p><a href={safeHttpsUrl(post.article.url)!}>{t.readArticle}</a></p>}
     </div>
   )}
-  {post.designedCard && (post.slides[0]?.alt || post.text) && <p dir="auto" style="white-space:pre-wrap">{post.slides[0]?.alt || post.text}</p>}
+  {post.designedCard && (post.designedCard.quran ? post.text : post.slides.map((slide) => slide.alt).join("\n\n") || post.text) && <p dir="auto" style="white-space:pre-wrap">{post.designedCard.quran ? post.text : post.slides.map((slide) => slide.alt).join("\n\n") || post.text}</p>}
   {post.designedCard?.quran && <p><a href="https://quran.foundation/">{locale === 'ar' ? 'مؤسسة القرآن' : 'Quran Foundation'}</a></p>}
   {articleBody && <div class="prose post-article-body" lang={post.article?.locale} dir="auto" set:html={articleBody} />}
   {articleKind && !articleBody && !post.designedCard && (full ? paragraphs : preview).map((p) => <p dir="auto">{p}</p>)}
