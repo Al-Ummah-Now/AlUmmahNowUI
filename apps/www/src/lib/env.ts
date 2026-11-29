@@ -28,6 +28,7 @@ export interface WwwEnv extends WellKnownEnv {
   CMS?: ServiceBinding;
   /** Last-known-good CMS JSON. */
   CONTENT_SNAPSHOT?: KVNamespace;
+  APP_CONFIG?: KVNamespace;
   /** The home timeline, published by the CMS feed job (src/lib/feed.ts). Read only. */
   FEED?: KVNamespace;
   ASSETS?: ServiceBinding;

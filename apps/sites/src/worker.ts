@@ -1,3 +1,4 @@
+import { writeFreezeResponse } from '../../../packages/render/src/write-freeze';
 /**
  * The scholar sites Worker (wiki AUN-SCHOLAR-SITES §5.2; wrangler.build.jsonc `main`). Wraps Astro's Cloudflare handler:
  *   1. /healthz answers on any host (release smoke), before any lookup
@@ -40,6 +41,8 @@ function unavailablePage(locale: 'en' | 'ar'): Response {
 
 export default {
   async fetch(request: Request, env: SitesEnv, ctx: ExecutionContext): Promise<Response> {
+    const freeze = await writeFreezeResponse(request, env.APP_CONFIG);
+    if (freeze) return freeze;
     const cfg = config(env);
     const url = new URL(request.url);
     const host = normalizeHost(cfg.appEnv === 'local' ? (request.headers.get(LOCAL_HOST_HEADER) ?? url.hostname) : url.hostname) ?? '';

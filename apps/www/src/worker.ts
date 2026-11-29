@@ -1,3 +1,4 @@
+import { writeFreezeResponse } from '../../../packages/render/src/write-freeze';
 /**
  * Worker entry (wrangler.build.jsonc `main`, built by the Cloudflare Vite plugin). Wraps Astro's Cloudflare handler:
  *   0. passkey domain files (/.well-known/apple-app-site-association, assetlinks.json) on every
@@ -34,6 +35,8 @@ function stripThemeHeader(request: Request): Request {
 
 const site = {
   async fetch(incoming: Request, env: WwwEnv, ctx: ExecutionContext): Promise<Response> {
+    const freeze = await writeFreezeResponse(incoming, env.APP_CONFIG);
+    if (freeze) return freeze;
     // The passkey RP ID is the apex host: Apple and Google fetch these there and never follow a redirect
     const wellKnown = await passkeyFilesResponse(incoming, env);
     if (wellKnown) return wellKnown;
