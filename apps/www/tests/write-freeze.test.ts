@@ -13,7 +13,7 @@ describe('public-site write freeze', () => {
       const response = await writeFreezeResponse(input, active);
       expect(response?.status).toBe(503);
       expect(response?.headers.get('Retry-After')).toBe('120');
-      expect((await response?.json()).message).toContain('صيانة');
+      expect(await response?.json()).toMatchObject({message: expect.stringContaining('صيانة')});
     }
   });
 
