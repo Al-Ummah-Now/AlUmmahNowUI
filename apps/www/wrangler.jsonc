@@ -45,7 +45,7 @@
   "services": [{ "binding": "CMS", "service": "al-ummah-now-cms" }],
   // The videos admin API's internal key: the newsletter form and pages (src/lib/newsletter.ts). Not inherited: each env repeats it.
   "secrets_store_secrets": [{ "binding": "INTERNAL_API_KEY", "store_id": "f8eddc9944d041919ed8dc7d08d32308", "secret_name": "internal-api-key" }],
-  "kv_namespaces": [{ "binding": "CONTENT_SNAPSHOT", "id": "bb7463036880446abdc652a56f0b6509" }, { "binding": "FEED", "id": "5f27cddf86c84bbdbb59445ad867253c" }],
+  "kv_namespaces": [{ "binding": "APP_CONFIG", "id": "47795bc1c41f4ab18807ed4630e10607" }, { "binding": "CONTENT_SNAPSHOT", "id": "bb7463036880446abdc652a56f0b6509" }, { "binding": "FEED", "id": "5f27cddf86c84bbdbb59445ad867253c" }],
   // FEED: the home timeline, written only by the CMS feed job (docs/CMS_PUBLIC_API.md "Home timeline feed"); www only reads it.
   // The single writer of the CONTENT_SNAPSHOT keys (src/lib/snapshot-writer.ts). Not inherited: each env repeats it.
   "triggers": { "crons": ["*/5 * * * *"] },
@@ -77,7 +77,7 @@
       },
       "services": [{ "binding": "CMS", "service": "al-ummah-now-cms-qa" }],
       "secrets_store_secrets": [{ "binding": "INTERNAL_API_KEY", "store_id": "f8eddc9944d041919ed8dc7d08d32308", "secret_name": "internal-api-key-qa" }],
-      "kv_namespaces": [{ "binding": "CONTENT_SNAPSHOT", "id": "2784164e06164e99bb5e837733dd38a2" }, { "binding": "FEED", "id": "6e459b34fb954cf4a199cfef57036a8c" }],
+      "kv_namespaces": [{ "binding": "APP_CONFIG", "id": "e6d4ea29c0414fc4aecaf67d6da215d5" }, { "binding": "CONTENT_SNAPSHOT", "id": "2784164e06164e99bb5e837733dd38a2" }, { "binding": "FEED", "id": "6e459b34fb954cf4a199cfef57036a8c" }],
       "triggers": { "crons": ["*/5 * * * *"] },
       "version_metadata": { "binding": "CF_VERSION_METADATA" }
     },
@@ -108,7 +108,7 @@
       },
       "services": [{ "binding": "CMS", "service": "al-ummah-now-cms-stage" }],
       "secrets_store_secrets": [{ "binding": "INTERNAL_API_KEY", "store_id": "f8eddc9944d041919ed8dc7d08d32308", "secret_name": "internal-api-key-stage" }],
-      "kv_namespaces": [{ "binding": "CONTENT_SNAPSHOT", "id": "9a4d7ee84d43427dad2e73e5904a21c7" }, { "binding": "FEED", "id": "33ddf8bb7eae439c91fcc4af22797f42" }],
+      "kv_namespaces": [{ "binding": "APP_CONFIG", "id": "d8ffc8e11e3f418c8745a899745a8245" }, { "binding": "CONTENT_SNAPSHOT", "id": "9a4d7ee84d43427dad2e73e5904a21c7" }, { "binding": "FEED", "id": "33ddf8bb7eae439c91fcc4af22797f42" }],
       "triggers": { "crons": ["*/5 * * * *"] },
       "version_metadata": { "binding": "CF_VERSION_METADATA" }
     }

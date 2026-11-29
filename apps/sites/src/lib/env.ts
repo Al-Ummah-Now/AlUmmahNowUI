@@ -22,6 +22,7 @@ export interface SitesEnv {
   PROFILE_URL?: string;
   /** www's KV, shared: `site-config:<host>` holds the last good config of each host. */
   CONTENT_SNAPSHOT?: KVNamespace;
+  APP_CONFIG?: KVNamespace;
   ASSETS?: ServiceBinding;
   /** 64 hex chars; encrypts the site session and sign-in cookies. */
   SESSION_SECRET?: string;

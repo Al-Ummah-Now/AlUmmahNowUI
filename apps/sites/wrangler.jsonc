@@ -47,7 +47,7 @@
   },
   // CONTENT_SNAPSHOT: www's existing KV, shared (key prefix site-config:): the last good config of each host, so an
   // api-videos outage still renders every site in its own theme (never the platform's).
-  "kv_namespaces": [{ "binding": "CONTENT_SNAPSHOT", "id": "bb7463036880446abdc652a56f0b6509" }],
+  "kv_namespaces": [{ "binding": "APP_CONFIG", "id": "47795bc1c41f4ab18807ed4630e10607" }, { "binding": "CONTENT_SNAPSHOT", "id": "bb7463036880446abdc652a56f0b6509" }],
   "env": {
     "qa": {
       // Workers Logs bill per line: every invocation kept, no automatic per-request log line
@@ -69,7 +69,7 @@
         "WWW_URL": "https://www.qa.alummahnow.net",
         "PROFILE_URL": "https://profile.auth.qa.alummahnow.net"
       },
-      "kv_namespaces": [{ "binding": "CONTENT_SNAPSHOT", "id": "2784164e06164e99bb5e837733dd38a2" }],
+      "kv_namespaces": [{ "binding": "APP_CONFIG", "id": "e6d4ea29c0414fc4aecaf67d6da215d5" }, { "binding": "CONTENT_SNAPSHOT", "id": "2784164e06164e99bb5e837733dd38a2" }],
       "version_metadata": { "binding": "CF_VERSION_METADATA" }
     },
     "stage": {
@@ -91,7 +91,7 @@
         "WWW_URL": "https://www.stage.alummahnow.net",
         "PROFILE_URL": "https://profile.auth.stage.alummahnow.net"
       },
-      "kv_namespaces": [{ "binding": "CONTENT_SNAPSHOT", "id": "9a4d7ee84d43427dad2e73e5904a21c7" }],
+      "kv_namespaces": [{ "binding": "APP_CONFIG", "id": "d8ffc8e11e3f418c8745a899745a8245" }, { "binding": "CONTENT_SNAPSHOT", "id": "9a4d7ee84d43427dad2e73e5904a21c7" }],
       "version_metadata": { "binding": "CF_VERSION_METADATA" }
     }
   }
