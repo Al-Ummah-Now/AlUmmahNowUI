@@ -24,8 +24,9 @@ export const FEATURES_HEADER = 'x-www-features';
 
 export interface SiteFeatures {
   newsletter: boolean;
+  appDownloads: boolean;
 }
-export const FEATURES_OFF: SiteFeatures = { newsletter: false };
+export const FEATURES_OFF: SiteFeatures = { newsletter: false, appDownloads: false };
 
 interface Answer {
   features: SiteFeatures;
@@ -55,8 +56,14 @@ async function fetchFeatures(url: string, fetcher: Fetcher): Promise<Answer> {
       cf: { cacheTtl: EDGE_TTL_SEC, cacheEverything: true },
     });
     if (!res.ok) return { features: FEATURES_OFF, known: false };
-    const body = (await res.json()) as { newsletter?: unknown } | null;
-    return { features: { newsletter: body?.newsletter === true }, known: true };
+    const body = (await res.json()) as { newsletter?: unknown; appDownloads?: unknown } | null;
+    return {
+      features: {
+        newsletter: body?.newsletter === true,
+        appDownloads: body?.appDownloads === true,
+      },
+      known: true,
+    };
   } catch {
     return { features: FEATURES_OFF, known: false };
   }
@@ -110,8 +117,8 @@ export async function resolveFeatures(
   return adminFeatures(cfg.adminApiUrl, waitUntil, fetcher);
 }
 
-/** Short form for the request header and the HTML cache key: `n1` / `n0`. */
-export const featuresToken = (f: SiteFeatures) => `n${f.newsletter ? 1 : 0}`;
+/** Short form for the request header and the HTML cache key: e.g. `n1d0` / `n1d1`. */
+export const featuresToken = (f: SiteFeatures) => `n${f.newsletter ? 1 : 0}d${f.appDownloads ? 1 : 0}`;
 
 /** The request Astro renders, with the flags in FEATURES_HEADER (a client's own value is replaced). */
 export function withFeaturesHeader(request: Request, f: SiteFeatures): Request {
@@ -123,5 +130,8 @@ export function withFeaturesHeader(request: Request, f: SiteFeatures): Request {
 /** In Astro: the flags the Worker resolved. Rendered without them (e.g. `astro dev`): everything off. */
 export function featuresFromRequest(request: Request): SiteFeatures {
   const v = request.headers.get(FEATURES_HEADER) ?? '';
-  return { newsletter: v === 'n1' };
+  return {
+    newsletter: v === 'n1' || v.startsWith('n1d'),
+    appDownloads: v.endsWith('d1'),
+  };
 }

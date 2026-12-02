@@ -90,3 +90,12 @@ test('/auth/login and /auth/callback are 404 with no explanation', async ({ requ
     expect(await res.text()).not.toMatch(/configured|SESSION_SECRET/i);
   }
 });
+
+test('appDownloads off: footer hides Apps link and /{locale}/apps/ answers 404', async ({ page, request }) => {
+  for (const locale of ['en', 'ar']) {
+    await page.goto(`/${locale}/`);
+    await expect(page.getByTestId('footer-apps')).toHaveCount(0);
+    const res = await request.get(`/${locale}/apps/`, { maxRedirects: 0 });
+    expect(res.status(), `/${locale}/apps/`).toBe(404);
+  }
+});

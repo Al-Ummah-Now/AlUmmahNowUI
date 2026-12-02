@@ -15,7 +15,7 @@ import { createServer } from 'node:http';
 import { Buffer } from 'node:buffer';
 import { PREVIEW_ROWS, publicFixture, stubImage } from './stub-blocks.ts';
 import { scholarSitesFixture, siteByChannel } from './stub-scholar-sites.ts';
-import { newsletterFixture, publicFeatures } from './stub-newsletter.ts';
+import { DOWNLOADS_OFF, newsletterFixture, publicFeatures } from './stub-newsletter.ts';
 import { en as builtinEn } from '../src/content/fallback/en.ts';
 import { ar as builtinAr } from '../src/content/fallback/ar.ts';
 import { aboutBlocks } from './stub-about.ts';
@@ -96,6 +96,63 @@ createServer((req, res) => {
   if (site) {
     res.writeHead(site.status, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' });
     return res.end(JSON.stringify(site.body));
+  }
+  if (url.pathname === '/api/v1/app-config/downloads') {
+    if (DOWNLOADS_OFF) {
+      res.writeHead(404, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      return res.end(JSON.stringify({ success: false, code: 'feature_off' }));
+    }
+    const sha = 'a'.repeat(64);
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' });
+    return res.end(
+      JSON.stringify({
+        updatedAt: '2026-12-02T12:00:00Z',
+        files: [
+          {
+            app: 'viewer',
+            platform: 'windows',
+            arch: 'x64',
+            version: '0.1.0-preview.1',
+            date: '2026-12-01T10:00:00Z',
+            size: 42_000_000,
+            kind: 'msi',
+            sha256: sha,
+            url: 'https://github.com/Al-Ummah-Now/AlUmmahNowDesktop/releases/download/v0.1.0-preview.1/AlUmmahNow-0.1.0-preview.1-win-x64.msi',
+            channel: 'stable',
+            prerelease: true,
+            osSigned: false,
+          },
+          {
+            app: 'studio',
+            platform: 'linux',
+            arch: 'x64',
+            version: '0.1.0-preview.1',
+            date: '2026-12-01T10:00:00Z',
+            size: 31_000_000,
+            kind: 'deb',
+            sha256: sha,
+            url: 'https://github.com/Al-Ummah-Now/AlUmmahNowDesktop/releases/download/v0.1.0-preview.1/AlUmmahNowStudio-0.1.0-preview.1-amd64.deb',
+            channel: 'stable',
+            prerelease: true,
+            osSigned: true,
+          },
+          {
+            app: 'viewer',
+            platform: 'android',
+            arch: 'universal',
+            version: '2026.11.11',
+            date: '2026-11-11T12:00:00Z',
+            size: 24_000_000,
+            kind: 'apk',
+            sha256: sha,
+            url: 'https://github.com/Al-Ummah-Now/AlUmmahNowAndroid/releases/download/v2026.11.11/alummahnow-2026.11.11.apk',
+            channel: 'stable',
+            prerelease: false,
+            osSigned: true,
+          },
+        ],
+      }),
+    );
   }
   // The rest of the videos API: passed through to QA unchanged (method, body, Origin, and its CORS
   // answer), as when www and the browser read it directly
