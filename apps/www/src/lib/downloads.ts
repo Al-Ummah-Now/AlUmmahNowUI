@@ -1,5 +1,5 @@
-import { formatDate, formatNumber, joinMeta, localizeDigits, metaSeparator } from '../../../../packages/render/src/format';
-export { formatDate, localizeDigits, metaSeparator };
+import { formatDate, formatNumber, metaSeparator } from '../../../../packages/render/src/format';
+export { formatDate, metaSeparator };
 import type { Config } from './env';
 import type { Locale } from './locale';
 
@@ -45,12 +45,14 @@ export function groupDownloadsByApp(files: PublicDownloadFile[]): Array<{ app: P
 /**
  * Release channel badge comes ONLY from version pre-release tag, channel, or prerelease flag —
  * never from OS code-signing status ("NOT SIGNED DOESNT MEAN PREVIEW").
+ * Mirrors @al-ummah/shared-types resolveDownloadChannel dot-delimited `preview` segment rule.
  */
+const PRERELEASE_SUFFIX_RE = /^\d+\.\d+\.\d+(?:\.\d+)?-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)(?:\+[0-9A-Za-z.-]+)?$/;
+
 export function downloadChannelKey(file: PublicDownloadFile): 'preview' | 'beta' | null {
-  const ver = file.version.toLowerCase();
-  if (/^\d+\.\d+\.\d+(?:\.\d+)?-[^+]*(?:preview)/.test(ver)) return 'preview';
-  if (file.channel === 'beta') return 'beta';
-  if (/^\d+\.\d+\.\d+(?:\.\d+)?-/.test(ver)) return 'beta';
+  const suffix = PRERELEASE_SUFFIX_RE.exec(file.version.trim())?.[1]?.toLowerCase() ?? '';
+  if (/(?:^|\.)preview(?:\.|$)/.test(suffix)) return 'preview';
+  if (file.channel === 'beta' || Boolean(suffix)) return 'beta';
   if (file.prerelease) return 'preview';
   return null;
 }
@@ -64,23 +66,6 @@ export function formatDownloadSize(bytes: number, locale: Locale): string {
   const kb = Math.max(1, Math.round(bytes / 1024));
   const num = formatNumber(kb, locale, { maximumFractionDigits: 0 });
   return locale === 'ar' ? `${num}\u00a0ك.ب` : `${num} KB`;
-}
-
-export function formatDownloadMetaLine(
-  file: PublicDownloadFile,
-  locale: Locale,
-  labels: { version: string; released: string; size: string },
-): string {
-  const dateText = formatDate(file.date, locale);
-  const sizeText = formatDownloadSize(file.size, locale);
-  return joinMeta(
-    [
-      `${labels.version}: ${file.version}`,
-      dateText ? `${labels.released}: ${dateText}` : '',
-      `${labels.size}: ${sizeText}`,
-    ],
-    locale,
-  );
 }
 
 export async function fetchPublicDownloads(cfg: Config, fetcher: typeof fetch = fetch): Promise<PublicDownloadsData> {
