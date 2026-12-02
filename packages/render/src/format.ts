@@ -201,6 +201,12 @@ export function toAsciiDigits(s: string): string {
   return s.replace(/[٠-٩۰-۹]/g, (c) => String((c.charCodeAt(0) & 0xf) % 10));
 }
 
+/** Localize ASCII 0–9 digits inside an identifier/version string into ٠–٩ in Arabic. */
+export function localizeDigits(s: string, lang: Lang | string): string {
+  if (!isAr(lang)) return s;
+  return s.replace(/[0-9]/g, (d) => String.fromCharCode(0x0660 + Number(d)));
+}
+
 /** A typed number → Arabic numerals 0–9 with "." as the decimal mark (٫ → ., the ٬ group mark dropped). */
 export const toAsciiNumber = (s: string): string => toAsciiDigits(s).replace(/٫/g, '.').replace(/٬/g, '');
 

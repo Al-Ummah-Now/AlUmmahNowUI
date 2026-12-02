@@ -1,0 +1,196 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { loadChrome, markSource, requestContext, routeLocale } from '../../../lib/context';
+import { featuresFromRequest } from '../../../lib/features';
+import {
+  downloadChannelKey,
+  fetchPublicDownloads,
+  formatDate,
+  formatDownloadSize,
+  groupDownloadsByApp,
+  isDesktopPlatform,
+  isMobilePlatform,
+  localizeDigits,
+  metaSeparator,
+  type PublicDownloadApp,
+  type PublicDownloadFile,
+} from '../../../lib/downloads';
+
+const locale = routeLocale(Astro);
+if (!locale) return new Response(null, { status: 404 });
+const rc = requestContext(Astro, locale);
+const { cfg, t } = rc;
+if (!featuresFromRequest(Astro.request).appDownloads) {
+  return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
+}
+
+const [chrome, downloads] = await Promise.all([loadChrome(rc), fetchPublicDownloads(cfg)]);
+if (downloads.status === 'off') {
+  return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
+}
+markSource(Astro, rc);
+
+const desktopFiles = downloads.files.filter((f) => isDesktopPlatform(f.platform));
+const mobileFiles = downloads.files.filter((f) => isMobilePlatform(f.platform));
+const otherFiles = downloads.files.filter((f) => !isDesktopPlatform(f.platform) && !isMobilePlatform(f.platform));
+
+const groups: Array<{ id: 'mobile' | 'desktop' | 'other'; title: string; files: PublicDownloadFile[] }> = [];
+if (mobileFiles.length > 0) groups.push({ id: 'mobile', title: t.appDownloads.mobileSection, files: mobileFiles });
+if (desktopFiles.length > 0) groups.push({ id: 'desktop', title: t.appDownloads.desktopSection, files: desktopFiles });
+if (otherFiles.length > 0) groups.push({ id: 'other', title: t.appDownloads.otherSection, files: otherFiles });
+
+function appMeta(app: PublicDownloadApp) {
+  if (app === 'studio') return { name: t.appDownloads.appStudioName, desc: t.appDownloads.appStudioDesc };
+  if (app === 'tools') return { name: t.appDownloads.appToolsName, desc: t.appDownloads.appToolsDesc };
+  return { name: t.appDownloads.appViewerName, desc: t.appDownloads.appViewerDesc };
+}
+
+function platformLabel(platform: string): string {
+  switch (platform) {
+    case 'windows': return t.appDownloads.platformWindows;
+    case 'macos': return t.appDownloads.platformMacos;
+    case 'linux': return t.appDownloads.platformLinux;
+    case 'android': return t.appDownloads.platformAndroid;
+    case 'ios': return t.appDownloads.platformIos;
+    case 'ipados': return t.appDownloads.platformIpad;
+    default: return t.appDownloads.platformTv;
+  }
+}
+
+function kindLabel(kind: string): string {
+  switch (kind) {
+    case 'msi': return t.appDownloads.kindMsi;
+    case 'zip': return t.appDownloads.kindZip;
+    case 'deb': return t.appDownloads.kindDeb;
+    case 'flatpak': return t.appDownloads.kindFlatpak;
+    case 'dmg': return t.appDownloads.kindDmg;
+    case 'apk': return t.appDownloads.kindApk;
+    default: return kind.toUpperCase();
+  }
+}
+
+function unsignedHelp(file: PublicDownloadFile): string | null {
+  if (file.osSigned) return null;
+  if (file.platform === 'windows') return t.appDownloads.unsignedWindows;
+  if (file.platform === 'macos') return t.appDownloads.unsignedMacos;
+  return t.appDownloads.unsignedOther;
+}
+---
+<BaseLayout
+  cfg={cfg}
+  locale={locale}
+  title={t.appDownloads.title}
+  description={t.appDownloads.intro}
+  alternates={{ en: '/en/apps/', ar: '/ar/apps/' }}
+  nav={chrome.nav}
+  settings={chrome.settings}
+>
+  <div class="page-head">
+    <div class="wrap">
+      <h1>{t.appDownloads.title}</h1>
+      <p class="lede">{t.appDownloads.intro}</p>
+      <div class="apps-callout apps-phone-callout" data-testid="apps-phone-mention">
+        <strong>{t.appDownloads.phoneCalloutTitle}</strong>
+        <p>{t.appDownloads.phoneCalloutBody}</p>
+      </div>
+      <div class="apps-callout apps-desktop-callout" data-testid="apps-desktop-mention">
+        <strong>{t.appDownloads.desktopCalloutTitle}</strong>
+        <p>{t.appDownloads.desktopCalloutBody}</p>
+      </div>
+    </div>
+  </div>
+
+  <section class="section" aria-label={t.appDownloads.title}>
+    <div class="wrap">
+      {downloads.status === 'error' ? (
+        <div class="empty" data-testid="apps-error">
+          <p>{t.appDownloads.errorTitle}</p>
+          <p>{t.appDownloads.errorBody}</p>
+        </div>
+      ) : downloads.files.length === 0 ? (
+        <div class="empty" data-testid="apps-empty">
+          <p>{t.appDownloads.emptyTitle}</p>
+          <p>{t.appDownloads.emptyBody}</p>
+        </div>
+      ) : (
+        <div class="apps-groups" data-testid="apps-groups">
+          {groups.map((group) => (
+            <section
+              id={group.id}
+              aria-labelledby={`apps-h-${group.id}`}
+              class={`apps-group-${group.id}`}
+              data-testid={`apps-section-${group.id}`}
+            >
+              <h2 id={`apps-h-${group.id}`}>{group.title}</h2>
+              <div class="apps-cards">
+                {groupDownloadsByApp(group.files).map(({ app, files: appFiles }) => {
+                  const info = appMeta(app);
+                  return (
+                    <article class="apps-card" id={app} data-testid={`apps-card-${group.id}-${app}`}>
+                      <div class="apps-card-head">
+                        <h3>{info.name}</h3>
+                        <p>{info.desc}</p>
+                      </div>
+                      <ul class="apps-file-list">
+                        {appFiles.map((file) => {
+                          const chKey = downloadChannelKey(file);
+                          const chLabel = chKey === 'preview' ? t.appDownloads.channelPreview : chKey === 'beta' ? t.appDownloads.channelBeta : null;
+                          const unsignedText = unsignedHelp(file);
+                          const versionText = localizeDigits(file.version, locale);
+                          const dateText = formatDate(file.date, locale);
+                          const sizeText = formatDownloadSize(file.size, locale);
+                          const sep = metaSeparator(locale, '·');
+                          return (
+                            <li class="apps-file-row" data-testid={`download-row-${file.app}-${file.platform}-${file.kind}`}>
+                              <div class="apps-file-info">
+                                <div class="apps-file-badges">
+                                  <strong>{platformLabel(file.platform)}</strong>
+                                  <span class="apps-pill"><bdi dir="ltr">{file.arch}</bdi></span>
+                                  <span class="apps-pill">{kindLabel(file.kind)}</span>
+                                  {chLabel && (
+                                    <span
+                                      class="apps-pill apps-pill-channel"
+                                      data-testid={`download-channel-${file.app}-${file.platform}-${file.kind}`}
+                                    >
+                                      {chLabel}
+                                    </span>
+                                  )}
+                                </div>
+                                <p class="apps-meta">
+                                  {t.appDownloads.versionLabel}: <bdi dir="ltr">{versionText}</bdi>
+                                  {dateText && <>{sep}{t.appDownloads.releasedLabel}: {dateText}</>}
+                                  {sep}{t.appDownloads.sizeLabel}: {sizeText}
+                                </p>
+                                {unsignedText && (
+                                  <p class="apps-unsigned" data-testid={`download-unsigned-${file.app}-${file.platform}-${file.kind}`}>
+                                    {unsignedText}
+                                  </p>
+                                )}
+                                <details class="apps-sha">
+                                  <summary>{t.appDownloads.checksumLabel}</summary>
+                                  <code dir="ltr">{file.sha256}</code>
+                                </details>
+                              </div>
+                              <a
+                                href={file.url}
+                                rel="noopener noreferrer"
+                                class="button button-primary apps-dl-btn"
+                                data-testid={`download-link-${file.app}-${file.platform}-${file.kind}`}
+                              >
+                                <span>{t.appDownloads.download} (<bdi dir="ltr">{file.kind.toUpperCase()}</bdi>)</span>
+                              </a>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+    </div>
+  </section>
+</BaseLayout>

@@ -26,8 +26,10 @@ const social = (settings?.social ?? []).flatMap((s) => {
 }).slice(0, 8);
 const socialLabel = (kind: string) => kind.charAt(0).toUpperCase() + kind.slice(1);
 const year = formatYear(new Date().getUTCFullYear(), locale);
-// Off or unconfigured: no newsletter section at all (src/lib/features.ts)
-const newsletter = featuresFromRequest(Astro.request).newsletter;
+// Off or unconfigured: no newsletter / apps sections or links (src/lib/features.ts)
+const siteFeatures = featuresFromRequest(Astro.request);
+const newsletter = siteFeatures.newsletter;
+const showApps = siteFeatures.appDownloads;
 ---
 <footer class="site-footer">
   <div class="wrap">
@@ -39,6 +41,7 @@ const newsletter = featuresFromRequest(Astro.request).newsletter;
       <nav aria-label={t.a11y.footerNav}>
         <ul>
           {items.map((i) => <li><a href={i.href}>{i.label}</a></li>)}
+          {showApps && <li><a href={`/${locale}/apps/`} data-testid="footer-apps">{t.footer.apps}</a></li>}
           <li><a href={helpUrl(videosWebUrl, locale)} data-testid="footer-help">{t.footer.help}</a></li>
           <li><a href={`/${locale}/contact/`}>{t.footer.contact}</a></li>
           {!hasPrivacy && <li><a href={privacyHref} data-testid="footer-privacy">{t.footer.privacy}</a></li>}
