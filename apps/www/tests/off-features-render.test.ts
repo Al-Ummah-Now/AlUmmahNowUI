@@ -154,4 +154,55 @@ describe('/apps/ page when off or empty', () => {
     const errFetch = (async () => new Response('down', { status: 503 })) as typeof fetch;
     expect((await renderApps('n1d1', errFetch)).status).toBe(404);
   });
+
+  it('ar renders Arabic comma «،» outside <bdi> in meta line and never ", "', async () => {
+    const env: WwwEnv = {
+      APP_ENV: 'qa',
+      ADMIN_API_URL: 'http://127.0.0.1:9',
+      VIDEOS_API_URL: 'http://127.0.0.1:9',
+      SESSION_SECRET: SECRET,
+    };
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = (async () =>
+      new Response(
+        JSON.stringify({
+          updatedAt: '2026-12-01T10:00:00Z',
+          files: [
+            {
+              app: 'viewer',
+              platform: 'windows',
+              arch: 'x64',
+              version: '0.1.0-preview.1',
+              date: '2026-12-01T10:00:00Z',
+              size: 42_500_000,
+              kind: 'msi',
+              sha256: 'e'.repeat(64),
+              url: 'https://github.com/Al-Ummah-Now/AlUmmahNowDesktop/releases/download/v0.1.0-preview.1/viewer.msi',
+              channel: 'stable',
+              prerelease: true,
+              osSigned: false,
+            },
+          ],
+        }),
+        { status: 200 },
+      )) as typeof fetch;
+    try {
+      const res = await container.renderToResponse(AppsPage, {
+        params: { locale: 'ar' },
+        locals: { runtime: { env, ctx: { waitUntil: () => undefined } } } as never,
+        request: new Request('https://www.qa.alummahnow.net/ar/apps/', {
+          headers: { [FEATURES_HEADER]: 'n1d1' },
+        }),
+      });
+      expect(res.status).toBe(200);
+      const html = await res.text();
+      const metaMatch = /<p class="apps-meta"[^>]*>([\s\S]*?)<\/p>/.exec(html);
+      expect(metaMatch).not.toBeNull();
+      const metaHtml = (metaMatch?.[1] ?? '').trim();
+      expect(metaHtml).toContain('<bdi dir="ltr">0.1.0-preview.1</bdi>، ');
+      expect(metaHtml.replace(/<[^>]+>/g, '')).not.toContain(', ');
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  });
 });
