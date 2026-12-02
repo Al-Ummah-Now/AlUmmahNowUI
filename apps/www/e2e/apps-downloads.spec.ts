@@ -8,6 +8,7 @@ test.describe('www Apps downloads page', () => {
     await footerLink.click();
     await expect(page).toHaveURL(/\/en\/apps\/$/);
 
+    await expect(page.getByTestId('apps-card-desktop-studio')).toHaveAttribute('id', 'desktop-studio');
     await expect(page.getByTestId('download-channel-viewer-windows-msi')).toHaveText('Preview');
     await expect(page.getByTestId('download-unsigned-viewer-windows-msi')).toContainText('unknown publisher');
     await expect(page.getByTestId('download-channel-studio-linux-deb')).toHaveText('Preview');
