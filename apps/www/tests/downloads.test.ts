@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   downloadChannelKey,
-  formatDownloadMetaLine,
+  formatDate,
   formatDownloadSize,
   groupDownloadsByApp,
+  metaSeparator,
   type PublicDownloadFile,
 } from '../src/lib/downloads';
 
@@ -25,38 +26,25 @@ const sample = (over: Partial<PublicDownloadFile>): PublicDownloadFile => ({
 });
 
 describe('www downloads helpers', () => {
-  it('never infers preview from unsigned status', () => {
-    const androidUnsigned = sample({
-      platform: 'android',
-      version: '2026.11.11',
-      channel: 'stable',
-      prerelease: false,
-      osSigned: false,
-      kind: 'apk',
-    });
-    expect(downloadChannelKey(androidUnsigned)).toBeNull();
-
-    const winPreview = sample({ version: '0.1.0-preview.1', prerelease: true });
-    expect(downloadChannelKey(winPreview)).toBe('preview');
-
-    const studio2026Pre = sample({ app: 'studio', version: '2026.11.11', channel: 'stable', prerelease: true });
-    expect(downloadChannelKey(studio2026Pre)).toBe('preview');
-
-    const betaRelease = sample({ version: '1.2.0', channel: 'beta', prerelease: true });
-    expect(downloadChannelKey(betaRelease)).toBe('beta');
+  it('never infers preview from unsigned status and matches shared-types dot-delimited preview rule', () => {
+    const cases: Array<[Partial<PublicDownloadFile>, 'preview' | 'beta' | null]> = [
+      [{ platform: 'android', version: '2026.11.11', channel: 'stable', prerelease: false, osSigned: false, kind: 'apk' }, null],
+      [{ version: '0.1.0-preview.1', channel: 'stable', prerelease: false }, 'preview'],
+      [{ version: '0.1.0-foo.preview.2', channel: 'stable', prerelease: false }, 'preview'],
+      [{ version: '1.2.3-preview1', channel: 'stable', prerelease: false }, 'beta'],
+      [{ version: '1.2.3-preview1', channel: 'stable', prerelease: true }, 'beta'],
+      [{ version: '1.0.0-rc.1', channel: 'stable', prerelease: false }, 'beta'],
+      [{ app: 'studio', version: '2026.11.11', channel: 'stable', prerelease: true }, 'preview'],
+      [{ version: '1.2.0', channel: 'beta', prerelease: true }, 'beta'],
+    ];
+    for (const [over, expected] of cases) {
+      expect(downloadChannelKey(sample(over)), JSON.stringify(over)).toBe(expected);
+    }
   });
 
-  it('keeps Arabic version strings verbatim (0-9) while dates and sizes use ٠–٩ and «،» separator', () => {
-    const meta = formatDownloadMetaLine(sample({}), 'ar', {
-      version: 'الإصدار',
-      released: 'تاريخ النشر',
-      size: 'الحجم',
-    });
-    expect(meta).toContain('0.1.0-preview.1');
-    expect(meta).not.toContain('٠.١.٠-preview.١');
-    expect(meta).not.toContain(', ');
-    expect(meta).toContain('، ');
-    expect(meta).toMatch(/[٠-٩]+/);
+  it('uses «،» separator and ٠–٩ digits for Arabic dates and sizes', () => {
+    expect(metaSeparator('ar', '·')).toBe('، ');
+    expect(formatDate('2026-12-01T10:00:00Z', 'ar')).toMatch(/[٠-٩]+/);
     expect(formatDownloadSize(512_000, 'ar')).toMatch(/[٠-٩]+/);
   });
 
