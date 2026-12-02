@@ -39,19 +39,23 @@ describe('www downloads helpers', () => {
     const winPreview = sample({ version: '0.1.0-preview.1', prerelease: true });
     expect(downloadChannelKey(winPreview)).toBe('preview');
 
+    const studio2026Pre = sample({ app: 'studio', version: '2026.11.11', channel: 'stable', prerelease: true });
+    expect(downloadChannelKey(studio2026Pre)).toBe('preview');
+
     const betaRelease = sample({ version: '1.2.0', channel: 'beta', prerelease: true });
     expect(downloadChannelKey(betaRelease)).toBe('beta');
   });
 
-  it('formats Arabic metadata with ٠–٩ digits and «،» separator', () => {
+  it('keeps Arabic version strings verbatim (0-9) while dates and sizes use ٠–٩ and «،» separator', () => {
     const meta = formatDownloadMetaLine(sample({}), 'ar', {
       version: 'الإصدار',
       released: 'تاريخ النشر',
       size: 'الحجم',
     });
-    expect(meta).toContain('٠.١.٠-preview.١');
+    expect(meta).toContain('0.1.0-preview.1');
+    expect(meta).not.toContain('٠.١.٠-preview.١');
     expect(meta).toContain('، ');
-    expect(meta).not.toMatch(/[0-9]/);
+    expect(meta).toMatch(/[٠-٩]+/);
     expect(formatDownloadSize(512_000, 'ar')).toMatch(/[٠-٩]+/);
   });
 
