@@ -43,8 +43,27 @@ jobs:
           [ -n "$wiki" ] || { echo "::error::could not read the wiki's main"; exit 1; }
           echo "wiki=$wiki" >> "$GITHUB_OUTPUT"
           shown() { curl -fsS --max-time 20 "$1/feature-registry.json" 2>/dev/null | jq -r '.source.sha // empty' || true; }
+          maint() { curl -fsS --max-time 10 "$1/public/maintenance" 2>/dev/null | jq -r '.active // false' || echo false; }
           for env in qa production; do
-            if [ "$env" = qa ]; then url=https://qa.alummahnow.dev; else url=https://alummahnow.dev; fi
+            if [ "$env" = qa ]; then
+              url=https://qa.alummahnow.dev
+              maint_urls="https://auth.qa.alummahnow.net"
+            else
+              url=https://alummahnow.dev
+              maint_urls="https://auth.stage.alummahnow.net https://auth.alummahnow.net"
+            fi
+            in_maint=false
+            for m in $maint_urls; do
+              if [ "$(maint "$m")" = "true" ]; then
+                in_maint=true
+                echo "::notice::$m reports maintenance active: skipping $env."
+                break
+              fi
+            done
+            if [ "$in_maint" = "true" ]; then
+              echo "$env=skip" >> "$GITHUB_OUTPUT"
+              continue
+            fi
             have=$(shown "$url")
             if [ -z "$have" ]; then
               echo "::notice::$url shows no feature registry yet (zone not set up, or deployed before the registry): skipping $env."
