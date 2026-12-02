@@ -10,7 +10,6 @@ import {
   groupDownloadsByApp,
   isDesktopPlatform,
   isMobilePlatform,
-  localizeDigits,
   metaSeparator,
   type PublicDownloadApp,
   type PublicDownloadFile,
@@ -60,13 +59,22 @@ function platformLabel(platform: string): string {
 function kindLabel(kind: string): string {
   switch (kind) {
     case 'msi': return t.appDownloads.kindMsi;
+    case 'msix': return t.appDownloads.kindMsix;
     case 'zip': return t.appDownloads.kindZip;
     case 'deb': return t.appDownloads.kindDeb;
     case 'flatpak': return t.appDownloads.kindFlatpak;
     case 'dmg': return t.appDownloads.kindDmg;
+    case 'pkg': return t.appDownloads.kindPkg;
+    case 'exe': return t.appDownloads.kindExe;
+    case 'tar': return t.appDownloads.kindTar;
     case 'apk': return t.appDownloads.kindApk;
     default: return kind.toUpperCase();
   }
+}
+
+function archLabel(arch: string): { text: string; ltr: boolean } {
+  if (arch.toLowerCase() === 'universal') return { text: t.appDownloads.archUniversal, ltr: false };
+  return { text: arch, ltr: /^[A-Za-z0-9._-]+$/.test(arch) };
 }
 
 function unsignedHelp(file: PublicDownloadFile): string | null {
@@ -136,7 +144,7 @@ function unsignedHelp(file: PublicDownloadFile): string | null {
                           const chKey = downloadChannelKey(file);
                           const chLabel = chKey === 'preview' ? t.appDownloads.channelPreview : chKey === 'beta' ? t.appDownloads.channelBeta : null;
                           const unsignedText = unsignedHelp(file);
-                          const versionText = localizeDigits(file.version, locale);
+                          const arch = archLabel(file.arch);
                           const dateText = formatDate(file.date, locale);
                           const sizeText = formatDownloadSize(file.size, locale);
                           const sep = metaSeparator(locale, '·');
@@ -145,7 +153,7 @@ function unsignedHelp(file: PublicDownloadFile): string | null {
                               <div class="apps-file-info">
                                 <div class="apps-file-badges">
                                   <strong>{platformLabel(file.platform)}</strong>
-                                  <span class="apps-pill"><bdi dir="ltr">{file.arch}</bdi></span>
+                                  <span class="apps-pill">{arch.ltr ? <bdi dir="ltr">{arch.text}</bdi> : arch.text}</span>
                                   <span class="apps-pill">{kindLabel(file.kind)}</span>
                                   {chLabel && (
                                     <span
@@ -157,7 +165,7 @@ function unsignedHelp(file: PublicDownloadFile): string | null {
                                   )}
                                 </div>
                                 <p class="apps-meta">
-                                  {t.appDownloads.versionLabel}: <bdi dir="ltr">{versionText}</bdi>
+                                  {t.appDownloads.versionLabel}: <bdi dir="ltr">{file.version}</bdi>
                                   {dateText && <>{sep}{t.appDownloads.releasedLabel}: {dateText}</>}
                                   {sep}{t.appDownloads.sizeLabel}: {sizeText}
                                 </p>

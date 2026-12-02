@@ -42,11 +42,16 @@ export function groupDownloadsByApp(files: PublicDownloadFile[]): Array<{ app: P
   return out;
 }
 
-/** Never call an unsigned build Preview: channel comes only from prerelease / channel / version suffix. */
+/**
+ * Release channel badge comes ONLY from version pre-release tag, channel, or prerelease flag —
+ * never from OS code-signing status ("NOT SIGNED DOESNT MEAN PREVIEW").
+ */
 export function downloadChannelKey(file: PublicDownloadFile): 'preview' | 'beta' | null {
   const ver = file.version.toLowerCase();
   if (/^\d+\.\d+\.\d+(?:\.\d+)?-[^+]*(?:preview)/.test(ver)) return 'preview';
-  if (file.prerelease || file.channel === 'beta') return 'beta';
+  if (file.channel === 'beta') return 'beta';
+  if (/^\d+\.\d+\.\d+(?:\.\d+)?-/.test(ver)) return 'beta';
+  if (file.prerelease) return 'preview';
   return null;
 }
 
@@ -66,12 +71,11 @@ export function formatDownloadMetaLine(
   locale: Locale,
   labels: { version: string; released: string; size: string },
 ): string {
-  const versionText = localizeDigits(file.version, locale);
   const dateText = formatDate(file.date, locale);
   const sizeText = formatDownloadSize(file.size, locale);
   return joinMeta(
     [
-      `${labels.version}: ${versionText}`,
+      `${labels.version}: ${file.version}`,
       dateText ? `${labels.released}: ${dateText}` : '',
       `${labels.size}: ${sizeText}`,
     ],
