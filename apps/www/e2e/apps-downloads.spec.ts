@@ -29,6 +29,9 @@ test.describe('www Apps downloads page', () => {
     expect(text).not.toContain('٠.١.٠-preview.١');
     expect(text).toContain('، ');
     expect(text).toMatch(/[٠-٩]+/);
+    const metaText = await page.getByTestId('download-meta-viewer-windows-msi').innerText();
+    expect(metaText).not.toContain(', ');
+    expect(metaText).toContain('0.1.0-preview.1، ');
     await expect(page.getByTestId('download-unsigned-viewer-windows-msi')).toContainText('ناشر غير معروف');
 
     const apkRow = page.getByTestId('download-row-viewer-android-apk');

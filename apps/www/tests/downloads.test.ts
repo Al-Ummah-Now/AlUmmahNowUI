@@ -54,6 +54,7 @@ describe('www downloads helpers', () => {
     });
     expect(meta).toContain('0.1.0-preview.1');
     expect(meta).not.toContain('٠.١.٠-preview.١');
+    expect(meta).not.toContain(', ');
     expect(meta).toContain('، ');
     expect(meta).toMatch(/[٠-٩]+/);
     expect(formatDownloadSize(512_000, 'ar')).toMatch(/[٠-٩]+/);

@@ -162,10 +162,8 @@ function unsignedHelp(file: PublicDownloadFile): string | null {
                                     </span>
                                   )}
                                 </div>
-                                <p class="apps-meta">
-                                  {t.appDownloads.versionLabel}: <bdi dir="ltr">{file.version}</bdi>
-                                  {dateText && <>{sep}{t.appDownloads.releasedLabel}: {dateText}</>}
-                                  {sep}{t.appDownloads.sizeLabel}: {sizeText}
+                                <p class="apps-meta" data-testid={`download-meta-${file.app}-${file.platform}-${file.kind}`}>
+                                  {t.appDownloads.versionLabel}: <bdi dir="ltr">{file.version}</bdi>{dateText ? `${sep}${t.appDownloads.releasedLabel}: ${dateText}` : ''}{`${sep}${t.appDownloads.sizeLabel}: ${sizeText}`}
                                 </p>
                                 {unsignedText && (
                                   <p class="apps-unsigned" data-testid={`download-unsigned-${file.app}-${file.platform}-${file.kind}`}>
