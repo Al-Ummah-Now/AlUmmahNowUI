@@ -4,6 +4,7 @@
  * appear only when the feature works; the newsletter pages are 404 when it doesn't.
  */
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { Window } from 'happy-dom';
 import { beforeAll, describe, expect, it } from 'vitest';
 import Footer from '../src/components/Footer.astro';
 import Header from '../src/components/Header.astro';
@@ -196,11 +197,11 @@ describe('/apps/ page when off or empty', () => {
       });
       expect(res.status).toBe(200);
       const html = await res.text();
-      const metaMatch = /<p class="apps-meta"[^>]*>([\s\S]*?)<\/p>/.exec(html);
-      expect(metaMatch).not.toBeNull();
-      const metaHtml = (metaMatch?.[1] ?? '').trim();
-      expect(metaHtml).toContain('<bdi dir="ltr">0.1.0-preview.1</bdi>، ');
-      expect(metaHtml.replace(/<[^>]+>/g, '')).not.toContain(', ');
+      const doc = new new Window().DOMParser().parseFromString(html, 'text/html');
+      const metaEl = doc.querySelector('p.apps-meta');
+      expect(metaEl).not.toBeNull();
+      expect((metaEl?.innerHTML ?? '').trim()).toContain('<bdi dir="ltr">0.1.0-preview.1</bdi>، ');
+      expect(metaEl?.textContent ?? '').not.toContain(', ');
     } finally {
       globalThis.fetch = origFetch;
     }
