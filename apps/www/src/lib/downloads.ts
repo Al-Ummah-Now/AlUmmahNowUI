@@ -95,6 +95,7 @@ export async function fetchPublicDownloads(cfg: Config, fetcher: typeof fetch = 
     if (!res.ok) return { status: 'error', files: [], updatedAt: null };
     const body = (await res.json()) as { files?: unknown; updatedAt?: unknown } | null;
     if (!body || !Array.isArray(body.files)) return { status: 'error', files: [], updatedAt: null };
+    if (body.files.length === 0) return { status: 'off', files: [], updatedAt: null };
     return {
       status: 'ok',
       files: body.files as PublicDownloadFile[],

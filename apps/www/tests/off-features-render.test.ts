@@ -10,6 +10,7 @@ import Header from '../src/components/Header.astro';
 import NewsletterPage from '../src/pages/[locale]/newsletter/index.astro';
 import ConfirmPage from '../src/pages/[locale]/newsletter/confirm.astro';
 import UnsubscribePage from '../src/pages/[locale]/newsletter/unsubscribe.astro';
+import AppsPage from '../src/pages/[locale]/apps/index.astro';
 import { config, type WwwEnv } from '../src/lib/env';
 import { FEATURES_HEADER } from '../src/lib/features';
 import { en } from '../src/i18n/en';
@@ -112,5 +113,45 @@ describe('newsletter pages when off', () => {
       request: req('/en/newsletter/unsubscribe?token=unsub-ok-aaaaaaaaaaaaaaaaaaaaaa', false),
     });
     expect(res.status).toBe(404);
+  });
+});
+
+describe('/apps/ page when off or empty', () => {
+  const renderApps = (headerValue: string, fetchImpl?: typeof fetch) => {
+    const env: WwwEnv = {
+      APP_ENV: 'qa',
+      ADMIN_API_URL: 'http://127.0.0.1:9',
+      VIDEOS_API_URL: 'http://127.0.0.1:9',
+      SESSION_SECRET: SECRET,
+    };
+    const origFetch = globalThis.fetch;
+    if (fetchImpl) globalThis.fetch = fetchImpl;
+    const run = container.renderToResponse(AppsPage, {
+      params: { locale: 'en' },
+      locals: { runtime: { env, ctx: { waitUntil: () => undefined } } } as never,
+      request: new Request('https://www.qa.alummahnow.net/en/apps/', {
+        headers: { [FEATURES_HEADER]: headerValue },
+      }),
+    });
+    return run.finally(() => {
+      if (fetchImpl) globalThis.fetch = origFetch;
+    });
+  };
+
+  it('answers 404 when appDownloads flag is off', async () => {
+    expect((await renderApps('n0d0')).status).toBe(404);
+  });
+
+  it('answers 404 when downloads API returns empty catalogue or 404 or error (never renders hollow page)', async () => {
+    const emptyFetch = (async () =>
+      new Response(JSON.stringify({ updatedAt: null, files: [] }), { status: 200 })) as typeof fetch;
+    expect((await renderApps('n1d1', emptyFetch)).status).toBe(404);
+
+    const offFetch = (async () =>
+      new Response(JSON.stringify({ success: false, code: 'feature_off' }), { status: 404 })) as typeof fetch;
+    expect((await renderApps('n1d1', offFetch)).status).toBe(404);
+
+    const errFetch = (async () => new Response('down', { status: 503 })) as typeof fetch;
+    expect((await renderApps('n1d1', errFetch)).status).toBe(404);
   });
 });
