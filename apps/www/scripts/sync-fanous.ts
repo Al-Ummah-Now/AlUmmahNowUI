@@ -75,6 +75,8 @@ const DEFAULT_THEME = 'fawanees';
 interface Lock {
   repo: string;
   ref: string;
+  /** Optional separate ref for street files while PR #1362 is not yet on AlUmmahNow main. */
+  streetRef?: string;
   source: string;
   sourceSha256: string;
   /** The street module's source files at the same ref, by path. */
