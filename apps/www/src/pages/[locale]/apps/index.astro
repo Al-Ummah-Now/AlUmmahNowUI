@@ -153,14 +153,16 @@ const appSections = groupDownloadsByApp(downloads.files).map(({ app, files }) =>
   nav={chrome.nav}
   settings={chrome.settings}
 >
-  <div class="apps-page" data-testid="apps-download-page" data-ssr-os={detectedOs ?? ''}>
-    <header class="apps-hero">
-      <h1 class="page-title">{t.appDownloads.title}</h1>
-      <p class="page-intro">{t.appDownloads.intro}</p>
-      <hr class="apps-hairline" aria-hidden="true" />
-    </header>
+  <div data-testid="apps-download-page" data-ssr-os={detectedOs ?? ''}>
+    <div class="page-head">
+      <div class="wrap">
+        <h1>{t.appDownloads.title}</h1>
+        <p class="lede">{t.appDownloads.intro}</p>
+      </div>
+    </div>
 
-    <div class="apps-sections">
+    <div class="section">
+      <div class="wrap apps-sections">
       {appSections.map((sec) => {
         const hasMobile = sec.mobileGroups.length > 0;
         const desktopAnchorId =
@@ -399,6 +401,7 @@ const appSections = groupDownloadsByApp(downloads.files).map(({ app, files }) =>
           </section>
         );
       })}
+      </div>
     </div>
   </div>
 
