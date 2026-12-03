@@ -1,12 +1,12 @@
 {
   "repo": "Al-Ummah-Now/AlUmmahNow",
-  "ref": "f56a4a8a89d9832ae92d9805385c0f4ff62a4905",
+  "ref": "1e5cb8bc24e74372a21e0247daa31794416cf283",
   "source": "apps/web/src/theme/site-themes.css",
   "sourceSha256": "6fcda315744d8f5ce8063ad2b05f4e9b554a0e04446e71534f2a624be9769f05",
   "street": {
-    "packages/fanous-tokens/street/fanous-street.js": "059e397579d1e7b87ee0f6a19390f49f0b0389acd1f2ec24e35a2747de2324cb",
-    "packages/fanous-tokens/street/fanous-street.d.ts": "af35dfd694ab1e34c7d594aecb387583b5bb1a8bcec7466d965f6ff8848f120f",
-    "packages/fanous-tokens/street/fanous-street.css": "2d74a229f692da4ceed763a16978fe4a59cc63843c1c02426754d3447f4b4ae4"
+    "packages/fanous-tokens/street/fanous-street.js": "708c06f94b1e80b08b36a1d72182c62723cac141cc36ad95fcbb36986102a0f3",
+    "packages/fanous-tokens/street/fanous-street.d.ts": "7b22ae1f7c30fc95339450bed78be4d51a0355c0724a307a15b065df0f6c57e6",
+    "packages/fanous-tokens/street/fanous-street.css": "11dc3f7a5f97eaafc8fbbf800a446665c401952616aa8ce9d64bb31e086453ac"
   },
   "nav": {
     "packages/fanous-tokens/nav/header.js": "d4793248fede578606e0906fce7c6672903e8efe5cf3ee2599d948a089a5f98c",
@@ -15,10 +15,10 @@
     "packages/fanous-tokens/nav/mode-toggle.d.ts": "c57c9674622027069eb1fa5b05b4268a187c557b0bd714c6698a39efce3c682e"
   },
   "outputs": {
-    "../../packages/render/src/styles/fanous-themes.generated.css": "a9c3f23e69f0b9b9114a3ab611133c72767702d258f1518e52e8b12ae057d4dd",
-    "../../packages/render/src/themes/site-themes.generated.ts": "1d7a35cd916a5e204d7986f14c73ecc490d0990eee2d2c50e3a01f91b5ed328f",
-    "src/styles/aun-nav.generated.css": "711497b4e04b5bb7ca291f0452e3024b482da44da4f54798d724e53776d15d33",
-    "../../packages/render/src/styles/aun-surfaces.generated.css": "866b37aaa5d8b6c8097acc04e696e60d6cbd42f45c322f67cca0d7d13baa6ea1",
+    "../../packages/render/src/styles/fanous-themes.generated.css": "076c0836e595e87f7c4d5f5bc2e5e6bf6973d7d38d3a6213431bddb59fcf3061",
+    "../../packages/render/src/themes/site-themes.generated.ts": "7eecab7ceab46092b3a09a0d0830cd6a45c40674c0a7173585bee033be024222",
+    "src/styles/aun-nav.generated.css": "9a096c21b72a1642c07b51ecf188f7398a69c581aee0c6407cfa116697679d31",
+    "../../packages/render/src/styles/aun-surfaces.generated.css": "c78f291a75e1cd22857714822941d271d4d8ad3ce25aeab835d7ed47fc9bac34",
     "public/aun-nav/icons/www.webp": "b0feb2c79ff71890862210489b49db96fb0d90f58d7818279f6bec53ae032b56",
     "public/aun-nav/icons/videos.webp": "856d631b870c5805002379271469e1dd475a23f3b07d61f5141b7f8149fd3366",
     "public/aun-nav/icons/profile.webp": "736e4650c588af4d08e9a5e065265026bd0332e8d5700f630eaf033b9147a2db",
@@ -28,7 +28,7 @@
     "../sites/public/aun-nav/icons/www.webp": "b0feb2c79ff71890862210489b49db96fb0d90f58d7818279f6bec53ae032b56",
     "../sites/public/aun-nav/icons/videos.webp": "856d631b870c5805002379271469e1dd475a23f3b07d61f5141b7f8149fd3366",
     "../sites/public/aun-nav/icons/profile.webp": "736e4650c588af4d08e9a5e065265026bd0332e8d5700f630eaf033b9147a2db",
-    "src/styles/aun-nav-fonts.generated.css": "6b56ea0d56f656652ea3f62813675b7bf57d785ca6fd6a52087c04473dc4d600",
+    "src/styles/aun-nav-fonts.generated.css": "e2a69e1641e420d2d5f17475e988864b671de6fc738c83c36f39a48580f4b2d7",
     "public/aun-nav/fonts/amiri-arabic-400-normal.woff2": "9abf8a10b4a2f27b698740522c9beec9ded7728aeef0738ac0d6e175bf6249d7",
     "../sites/public/aun-nav/fonts/amiri-arabic-400-normal.woff2": "9abf8a10b4a2f27b698740522c9beec9ded7728aeef0738ac0d6e175bf6249d7",
     "public/aun-nav/fonts/amiri-arabic-700-normal.woff2": "c775d9f8c3a7cf0d0c2bb5246dd699e8c09bf6f8758e1be0b98939331b18bcce",
@@ -49,9 +49,9 @@
     "../sites/public/aun-nav/fonts/source-serif-4-latin-600-normal.woff2": "f2b7e1cf1d277b7608231868135648f8ad8e2b58d8e97ca088bee15dc357bee7",
     "public/aun-nav/fonts/source-serif-4-latin-700-normal.woff2": "7691c51bc286a9014db0048277d2c3f2ad0a90b533dc8adfb16cb22a95390d39",
     "../sites/public/aun-nav/fonts/source-serif-4-latin-700-normal.woff2": "7691c51bc286a9014db0048277d2c3f2ad0a90b533dc8adfb16cb22a95390d39",
-    "../../packages/render/src/themes/fanous-street.generated.js": "6d31d727894b024e0f37ec631280cfb5323cd66eb7f7817aae908a1357634d37",
-    "../../packages/render/src/themes/fanous-street.generated.d.ts": "92a1e94f6ae8f02b0692279054f65afe5c8c0510c531849473b62036b56407d9",
-    "../../packages/render/src/styles/fanous-street.generated.css": "50a601026853f3fed361f0e35effaf928c994e629ba9d1c0c0f1dd8e6d429972",
+    "../../packages/render/src/themes/fanous-street.generated.js": "f3f64fc7e0bf443e9b7ec22bbef76160784731ed57b3ec8d3e61dc8a8a4b23f8",
+    "../../packages/render/src/themes/fanous-street.generated.d.ts": "b8f1ca470c091441c9c9c2da160d94a8b9cd8946418ebd8122876fcee7dffbd0",
+    "../../packages/render/src/styles/fanous-street.generated.css": "1fd83f0504481a3ada15802985d56d16d6b392a433738d36446d8d6c55d8c433",
     "../../packages/render/src/nav/header.js": "d4793248fede578606e0906fce7c6672903e8efe5cf3ee2599d948a089a5f98c",
     "../../packages/render/src/nav/header.d.ts": "5162f25ae31a76fa7c79c74f0c70f45c292fd4869320f1d1ad8052dc081aa09d",
     "../../packages/render/src/nav/mode-toggle.js": "a05f5544599c1364710427baf455213cbd5a2655a38e791e9cc055580db55a7b",
