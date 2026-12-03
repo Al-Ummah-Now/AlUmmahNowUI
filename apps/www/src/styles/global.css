@@ -3349,6 +3349,10 @@ html.fanous-street :is(.section.reading, .tl-section) { overflow-x: clip; }
 html.fanous-street :is(.search-results-heading, .search-section-head, .search-video-title, .search-video-channel, .search-result > div) {
   text-shadow: 0 0 2px var(--bg), 0 0 6px var(--bg), 0 0 10px var(--bg);
 }
+/* the matched words sit on their own highlight: no halo over it */
+html.fanous-street :is(.search-video-title, .search-result > div) mark {
+  text-shadow: none;
+}
 html.fanous-street :is(.tl-head, .tl-date, .tl-card:not(.tl-bare) .tl-body, .tl-foot) {
   text-shadow: 0 0 2px var(--bg), 0 0 6px var(--bg), 0 0 10px var(--bg);
 }
