@@ -95,11 +95,12 @@ html[data-theme='fawanees'].dark { --fanous-color-background: #09151e; --fanous-
   });
 
   it('the vendored street module is the one the lock names', () => {
-    const lock = JSON.parse(readFileSync('fanous.lock.json', 'utf8')) as { ref: string; street: Record<string, string>; outputs: Record<string, string> };
+    const lock = JSON.parse(readFileSync('fanous.lock.json', 'utf8')) as { ref: string; streetRef?: string; street: Record<string, string>; outputs: Record<string, string> };
+    const streetRef = lock.streetRef ?? lock.ref;
     expect(Object.keys(lock.street)).toEqual(['packages/fanous-tokens/street/fanous-street.js', 'packages/fanous-tokens/street/fanous-street.d.ts', 'packages/fanous-tokens/street/fanous-street.css']);
     for (const file of ['../../packages/render/src/themes/fanous-street.generated.js', '../../packages/render/src/themes/fanous-street.generated.d.ts', '../../packages/render/src/styles/fanous-street.generated.css']) {
       expect(lock.outputs[file], file).toBeTruthy();
-      expect(readFileSync(file, 'utf8')).toContain(`Al-Ummah-Now/AlUmmahNow@${lock.ref}`);
+      expect(readFileSync(file, 'utf8')).toContain(`Al-Ummah-Now/AlUmmahNow@${streetRef}`);
     }
   });
 
