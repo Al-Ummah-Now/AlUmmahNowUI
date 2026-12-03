@@ -64,7 +64,6 @@ export const ar: Messages = {
   },
   continueWatching: {
     title: 'تابع المشاهدة',
-    seeAll: 'سجل المشاهدة',
     watched: '، شوهد {percent}٪',
   },
   apps: {

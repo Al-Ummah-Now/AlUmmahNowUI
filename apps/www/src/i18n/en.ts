@@ -64,7 +64,6 @@ export const en = {
   },
   continueWatching: {
     title: 'Continue watching',
-    seeAll: 'Watch history',
     /** After the title in the link's accessible name */
     watched: ', {percent}% watched',
   },

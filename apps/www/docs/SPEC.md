@@ -150,7 +150,7 @@ show signed-in state. Epic 26 (embedded discussions) and "continue watching" wil
   again silently.
 - `/auth/continue-watching?locale=` → `{ signedIn, items }` (`private, no-store`): the viewer's started,
   unfinished videos (videos API `/api/continue-watching`, 10), none while their watch history is paused.
-  The home page fills its Continue watching row from it client-side (UI#4); 401/5xx/empty: no row.
+  The home hero fills its Continue watching strip from it client-side (UI#4); 401/5xx/empty: no strip.
 
 ## 8. SEO
 
