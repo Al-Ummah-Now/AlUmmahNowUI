@@ -146,7 +146,7 @@ test.describe('full search: videos', () => {
       await expect(section.locator('.search-video-channel').first()).toHaveText(l === 'ar' ? 'حلقة نور' : 'Noor Circle');
       await expect(section.locator('.search-section-more')).toHaveAttribute('href', new RegExp(`/${l}/search\\?q=`));
       // The articles section follows (the stub CMS has no search: its message, not an error page)
-      await expect(page.locator('#search-posts-heading')).toHaveText(l === 'ar' ? 'مقالات' : 'Articles');
+      await expect(page.locator('#search-posts-heading')).toHaveText(l === 'ar' ? 'المقالات' : 'Articles');
       const axe = await new AxeBuilder({ page }).include('main').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
       expect(axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([]);
     });
