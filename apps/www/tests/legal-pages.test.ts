@@ -29,7 +29,7 @@ describe('Privacy Policy and Terms of Service pages (AlUmmahNow#1929)', () => {
         const rendered = await container.renderToString(PageArticle, {
           props: { page: page!, html, cmsOrigin: 'https://cms.qa.alummahnow.net', built: null, locale, cfg },
         });
-        expect(rendered).toContain(`<h1>${page!.title}</h1>`);
+        expect([...rendered.matchAll(/<h1\b[^>]*>(.*?)<\/h1>/g)].map((match) => match[1])).toEqual([page!.title]);
         expect(rendered).toContain('data-testid="page-sections"');
         expect(rendered).toContain('class="pb-glass-stack"');
         const sections = rendered.match(/class="pb-glass pb-glass-box prose"/g) ?? [];
@@ -38,6 +38,17 @@ describe('Privacy Policy and Terms of Service pages (AlUmmahNow#1929)', () => {
       });
     }
   }
+
+  it.each([
+    ['en', 'Desktop crash reports', 'Reports contain no account identifier', 'deletes pending crash reports', 'No remote crash logs'],
+    ['ar', 'تقارير أعطال سطح المكتب', 'لا تتضمن التقارير معرّف حسابك', 'حذف تقارير الأعطال المعلّقة', 'لا إرسال لسجلات الأعطال'],
+  ] as const)('%s built-in Privacy Policy discloses crash reporting and opt-out deletion', (locale, title, account, deletion, obsolete) => {
+    const body = builtinContent(locale).pages.privacy!.body;
+    expect(body).toContain(title);
+    expect(body).toContain(account);
+    expect(body).toContain(deletion);
+    expect(body).not.toContain(obsolete);
+  });
 
   it('Arabic legal copy uses Eastern Arabic digits, Arabic commas, and «مرئي/مرئيات»', () => {
     const ar = builtinContent('ar').pages;
