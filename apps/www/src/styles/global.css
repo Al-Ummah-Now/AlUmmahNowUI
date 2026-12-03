@@ -2480,10 +2480,12 @@ html[data-js] .ci-deck .tl-ov {
   background: var(--fanous-color-primary);
   color: var(--fanous-color-on-primary);
   border-radius: 2px;
-  /* room either side so the letters and the punctuation after the word don't sit on the box edge */
-  padding-inline: 0.15em;
-  /* and outside it on the following side, where a «:» or «.» comes straight after the word */
-  margin-inline-end: 0.2em;
+  /* The highlight takes no room in the line: the text reads exactly as written, a single space
+     either side and nothing before the punctuation after it («Patience, one day»). A 0.08em ring
+     drawn outside the box keeps the first and last letters off its edge without moving anything. */
+  padding-inline: 0;
+  margin-inline: 0;
+  box-shadow: 0 0 0 0.08em var(--fanous-color-primary);
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
