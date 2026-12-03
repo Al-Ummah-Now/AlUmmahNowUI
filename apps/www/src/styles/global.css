@@ -472,8 +472,9 @@ a:hover {
   /* whole cards only: three across the hero's column (two on a phone); the rest scroll into view */
   grid-auto-columns: calc((100% - 2rem) / 3);
   gap: 1rem;
-  margin: 0;
-  padding: 0.25rem 0.125rem 0.75rem;
+  /* room for the cards' ring and focus outline inside the scroller, the cards still on the column's edges */
+  margin: 0 -0.375rem;
+  padding: 0.375rem 0.375rem 0.75rem;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
