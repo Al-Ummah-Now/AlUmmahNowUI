@@ -3420,8 +3420,17 @@ html.fanous-street .reading :is(.prose :is(h1, h2, h3, h4), .pb-b.pb-t-none .pb-
   box-shadow: none;
 }
 .apps-spotlight-panel[hidden],
-.apps-os-tab[hidden] {
+.apps-spotlight[hidden],
+.apps-os-tab[hidden],
+.apps-other-platforms[hidden],
+.apps-compact-block[hidden],
+.apps-compact-row[hidden] {
   display: none;
+}
+.apps-unavailable-note {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--text-soft);
 }
 .apps-cta-row {
   display: flex;

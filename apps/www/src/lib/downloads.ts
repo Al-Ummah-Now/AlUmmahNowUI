@@ -46,17 +46,43 @@ const PLATFORM_DISPLAY_ORDER = [
 export const isDesktopPlatform = (platform: string) => DESKTOP_PLATFORMS.has(platform);
 export const isMobilePlatform = (platform: string) => MOBILE_PLATFORMS.has(platform);
 
-/** Detect visitor OS from User-Agent header or navigator.userAgent. */
-export function detectDownloadOs(userAgent: string): string | null {
+/**
+ * Detect visitor OS from User-Agent header or `navigator.userAgent` (with `maxTouchPoints` to
+ * distinguish iPadOS Safari desktop-mode UAs reporting "Macintosh").
+ * ChromeOS ("CrOS") UAs also contain "X11", so return null before matching Linux/X11 rather than
+ * offering a Linux `.deb` package; visitors still see Android/desktop builds under Other platforms.
+ */
+export function detectDownloadOs(userAgent: string, maxTouchPoints = 0): string | null {
   const ua = userAgent.toLowerCase();
   if (!ua) return null;
+  if (/\bcros\b/.test(ua)) return null;
   if (/\bandroid\b/.test(ua)) return 'android';
   if (/\biphone\b|\bipod\b/.test(ua)) return 'ios';
   if (/\bipad\b/.test(ua)) return 'ipados';
-  if (/macintosh|mac os x/.test(ua)) return 'macos';
+  if (/macintosh|mac os x/.test(ua)) return maxTouchPoints > 1 ? 'ipados' : 'macos';
   if (/windows nt|win32|win64/.test(ua)) return 'windows';
   if (/\blinux\b|\bx11\b/.test(ua)) return 'linux';
   return null;
+}
+
+/** Quiet unavailable line when visitor's detected OS has no build for an app. */
+export function notAvailableForLabel(
+  locale: Locale,
+  platform: string,
+  platformText: string,
+): string {
+  if (locale === 'ar') {
+    switch (platform) {
+      case 'windows': return 'غير متاح لويندوز بعد';
+      case 'macos': return 'غير متاح لماك بعد';
+      case 'linux': return 'غير متاح للينكس بعد';
+      case 'android': return 'غير متاح لأندرويد بعد';
+      case 'ios': return 'غير متاح لآيفون بعد';
+      case 'ipados': return 'غير متاح لآيباد بعد';
+      default: return `غير متاح على ${platformText} بعد`;
+    }
+  }
+  return `Not available for ${platformText} yet`;
 }
 
 /** Natural CTA label per locale + OS (Arabic uses preposition «لـ» for core OS names). */

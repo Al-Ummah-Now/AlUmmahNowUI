@@ -243,6 +243,56 @@ describe('/apps/ page when off or empty', () => {
       expect(
         macDoc.querySelector('[data-testid="desktop-spotlight-viewer-windows"]')?.hasAttribute('hidden'),
       ).toBe(true);
+
+      // iPhone UA with no iOS build: NO Android primary CTA; quiet unavailable line shown instead
+      const iphoneEnRes = await container.renderToResponse(AppsPage, {
+        params: { locale: 'en' },
+        locals: { runtime: { env, ctx: { waitUntil: () => undefined } } } as never,
+        request: new Request('https://www.qa.alummahnow.net/en/apps/', {
+          headers: {
+            [FEATURES_HEADER]: 'n1d1',
+            'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)',
+          },
+        }),
+      });
+      const iphoneEnDoc = new new Window().DOMParser().parseFromString(await iphoneEnRes.text(), 'text/html');
+      const mobileUnavailEn = iphoneEnDoc.querySelector('[data-testid="mobile-unavailable-viewer"]');
+      expect(mobileUnavailEn?.hasAttribute('hidden')).toBe(false);
+      expect(mobileUnavailEn?.textContent?.trim()).toBe('Not available for iPhone yet');
+      expect(
+        iphoneEnDoc.querySelector('[data-testid="apps-mobile-view-viewer"] [data-mobile-spotlight]:not([hidden])'),
+      ).toBeNull();
+
+      const iphoneArRes = await container.renderToResponse(AppsPage, {
+        params: { locale: 'ar' },
+        locals: { runtime: { env, ctx: { waitUntil: () => undefined } } } as never,
+        request: new Request('https://www.qa.alummahnow.net/ar/apps/', {
+          headers: {
+            [FEATURES_HEADER]: 'n1d1',
+            'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)',
+          },
+        }),
+      });
+      const iphoneArDoc = new new Window().DOMParser().parseFromString(await iphoneArRes.text(), 'text/html');
+      expect(
+        iphoneArDoc.querySelector('[data-testid="mobile-unavailable-viewer"]')?.textContent?.trim(),
+      ).toBe('غير متاح لآيفون بعد');
+
+      // ChromeOS UA: treated as unknown (fallback to Windows first build, never misidentified as Linux)
+      const crosRes = await container.renderToResponse(AppsPage, {
+        params: { locale: 'en' },
+        locals: { runtime: { env, ctx: { waitUntil: () => undefined } } } as never,
+        request: new Request('https://www.qa.alummahnow.net/en/apps/', {
+          headers: {
+            [FEATURES_HEADER]: 'n1d1',
+            'user-agent': 'Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36',
+          },
+        }),
+      });
+      const crosDoc = new new Window().DOMParser().parseFromString(await crosRes.text(), 'text/html');
+      expect(
+        crosDoc.querySelector('[data-testid="desktop-spotlight-viewer-windows"]')?.hasAttribute('hidden'),
+      ).toBe(false);
     } finally {
       globalThis.fetch = origFetch;
     }
