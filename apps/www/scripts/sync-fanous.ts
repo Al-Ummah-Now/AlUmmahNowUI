@@ -16,7 +16,7 @@
  *     `@media (prefers-color-scheme: dark)`, `html[data-theme='<id>']:not([data-mode='light'])`
  * (both one attribute more specific than the light block, so order does not matter).
  * The lantern street's tokens (--fanous-street-*) are always kept, and the shared street module
- * (packages/fanous-tokens/street) is vendored at the same commit into src/lib and src/styles.
+ * (packages/fanous-tokens/street) can be pinned separately with --street-ref.
  * Only the tokens www uses are kept: those named in USED_IN (src/styles/global.css) and in the shared
  * nav stylesheet, plus the header colour for meta theme-color. Colours and the per-theme scales
  * (radius, spacing, elevation, duration) are kept; type and brand scales are not.
@@ -75,11 +75,11 @@ const DEFAULT_THEME = 'fawanees';
 interface Lock {
   repo: string;
   ref: string;
-  /** Optional separate ref for street files while PR #1362 is not yet on AlUmmahNow main. */
+  /** Separate ref when the street module and the header contract land in different commits. */
   streetRef?: string;
   source: string;
   sourceSha256: string;
-  /** The street module's source files at the same ref, by path. */
+  /** The street module's source files, by path. */
   street?: Record<string, string>;
   /** The header builders' source files at the same ref, by path; each output (navJsOut) is byte-identical. */
   nav?: Record<string, string>;
@@ -284,6 +284,8 @@ async function main() {
   }
   const ref = arg('--ref') ?? lock?.ref;
   if (!ref || !/^[0-9a-f]{40}$/.test(ref)) throw new Error('pin a full commit SHA: --ref <sha>');
+  const streetRef = arg('--street-ref') ?? lock?.streetRef ?? ref;
+  if (!/^[0-9a-f]{40}$/.test(streetRef)) throw new Error('pin a full commit SHA: --street-ref <sha>');
   const url = `https://raw.githubusercontent.com/${REPO}/${ref}/${SOURCE}`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`${url}: ${res.status}`);
@@ -354,11 +356,11 @@ async function main() {
   const street: Record<string, string> = {};
   const streetOut: Record<string, string> = {};
   for (const [kind, path] of Object.entries(STREET_SOURCES) as ['js' | 'dts' | 'css', string][]) {
-    const r = await fetch(`https://raw.githubusercontent.com/${REPO}/${ref}/${path}`);
-    if (!r.ok) throw new Error(`${path}@${ref}: ${r.status}`);
+    const r = await fetch(`https://raw.githubusercontent.com/${REPO}/${streetRef}/${path}`);
+    if (!r.ok) throw new Error(`${path}@${streetRef}: ${r.status}`);
     const text = await r.text();
     const file = { js: STREET_JS_OUT, dts: STREET_DTS_OUT, css: STREET_CSS_OUT }[kind];
-    const vendored = vendorStreetFile(text, path, ref, kind);
+    const vendored = vendorStreetFile(text, path, streetRef, kind);
     writeFileSync(file, vendored);
     street[path] = sha256(text);
     streetOut[file] = sha256(vendored);
@@ -366,6 +368,7 @@ async function main() {
   const next: Lock = {
     repo: REPO,
     ref,
+    ...(streetRef === ref ? {} : { streetRef }),
     source: SOURCE,
     sourceSha256: sha256(source),
     street,
