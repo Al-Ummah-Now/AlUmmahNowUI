@@ -34,8 +34,14 @@ test.describe('rendering', () => {
     test(`${l}: the header links the Scholars directory (UI#41)`, async ({ page }) => {
       const res = await page.goto(`/${l}/`);
       // The built-in nav (CMS down, as locally) has it; deployed envs get it from the CMS menu (CMS migration 0022)
-      const link = page.locator('header nav[aria-label]').getByRole('link', { name: l === 'en' ? 'Scholars' : 'العلماء', exact: true });
       test.skip(res?.headers()['x-content-source'] !== 'builtin', 'the CMS menu decides');
+      const menuBtn = page.locator('header .aun-menu-collapse');
+      let nav = page.locator('header nav.primary-nav[aria-label]');
+      if (await menuBtn.isVisible()) {
+        await menuBtn.click();
+        nav = page.locator('header .aun-header-panel nav.panel-nav[aria-label]');
+      }
+      const link = nav.getByRole('link', { name: l === 'en' ? 'Scholars' : 'العلماء', exact: true });
       await expect(link).toHaveAttribute('href', `/${l}/scholars/`);
     });
 
