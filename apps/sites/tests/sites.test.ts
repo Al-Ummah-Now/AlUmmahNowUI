@@ -237,6 +237,7 @@ describe('sign-in (SS11): top-level redirect, host-only session, 5-minute re-che
     const token = await new SignJWT({ mode: 'access', properties: { id: 'usr_1', name: 'Viewer', email: 'v@example.com' } })
       .setProtectedHeader({ alg: 'ES256', kid: 'k1' })
       .setIssuer('https://auth.qa.alummahnow.net')
+      .setAudience('sites-qa')
       .setSubject('user:usr_1')
       .setExpirationTime('10m')
       .sign(privateKey);
@@ -271,6 +272,31 @@ describe('sign-in (SS11): top-level redirect, host-only session, 5-minute re-che
     expect(answer).toEqual({ signedIn: true, sub: 'usr_1', name: 'Viewer', email: 'v@example.com', profile: { displayName: 'Viewer', displayNameLocalized: { en: 'Viewer', ar: 'المشاهد' }, avatarUrl: null } });
     expect(displayLabel(answer, 'ar')).toBe('المشاهد');
     expect(displayLabel(answer, 'en')).toBe('Viewer');
+  });
+
+  it('a token made for another app or an API resource is not a site sign-in (no session cookie)', async () => {
+    const { privateKey, publicKey } = await generateKeyPair('ES256');
+    const jwk = { ...(await exportJWK(publicKey)), kid: 'k1', alg: 'ES256' };
+    for (const aud of ['videos-web', 'https://videos.api.qa.alummahnow.net', 'https://mcp.qa.alummahnow.net/mcp']) {
+      const start = await login(ctx('https://mustafa-elbadry.qa.alummahnow.org/auth/login?return=%2Fen%2F'));
+      const authorize = new URL(start.headers.get('Location') as string);
+      const loginCookie = (start.headers.get('Set-Cookie') as string).split(';')[0];
+      const token = await new SignJWT({ mode: 'access', properties: { id: 'usr_1' } })
+        .setProtectedHeader({ alg: 'ES256', kid: 'k1' })
+        .setIssuer('https://auth.qa.alummahnow.net')
+        .setAudience(aud)
+        .setSubject('user:usr_1')
+        .setExpirationTime('10m')
+        .sign(privateKey);
+      const fetcher = (async () => Response.json({ access_token: token, refresh_token: 'rt-1' })) as unknown as typeof fetch;
+      const done = await callback(
+        ctx(`https://mustafa-elbadry.qa.alummahnow.org/auth/callback?code=c1&state=${authorize.searchParams.get('state')}`, { headers: { Cookie: loginCookie ?? '' } }),
+        fetcher,
+        createLocalJWKSet({ keys: [jwk] }),
+      );
+      expect(done.headers.get('Location'), aud).toBe('/en/');
+      expect(done.headers.getSetCookie().some((c) => c.startsWith('__Host-aun_site=')), aud).toBe(false);
+    }
   });
 
   it('without a valid SESSION_SECRET, /auth/login and /auth/callback are 404 (no "not available" text)', async () => {

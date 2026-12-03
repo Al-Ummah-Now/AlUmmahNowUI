@@ -149,13 +149,17 @@ interface AccessClaims {
   properties?: { id?: string; email?: string; name?: string; roles?: unknown };
 }
 
-/** Verifies an access token (signature via JWKS, iss, exp) and extracts the session fields. */
+/**
+ * Verifies an access token (signature via JWKS, iss, aud, exp) and extracts the session fields.
+ * `aud` must be www's own client id: a token issued to another app, or to an API resource (an
+ * agent's token, wiki AUN-AGENTS), is not a www sign-in.
+ */
 export async function sessionFromAccessToken(
   token: string,
   cfg: Config,
   getKey: JWTVerifyGetKey = remoteJwks(cfg.authUrl),
 ): Promise<Omit<Session, 'exp'>> {
-  const { payload } = await jwtVerify<AccessClaims>(token, getKey, { issuer: cfg.authUrl, requiredClaims: ['exp', 'sub'] });
+  const { payload } = await jwtVerify<AccessClaims>(token, getKey, { issuer: cfg.authUrl, audience: cfg.clientId, requiredClaims: ['exp', 'sub', 'aud'] });
   if (payload.mode && payload.mode !== 'access') throw new Error('not an access token');
   const p = payload.properties ?? {};
   const roles = Array.isArray(p.roles) ? p.roles.filter((r): r is string => typeof r === 'string').slice(0, 20) : [];
