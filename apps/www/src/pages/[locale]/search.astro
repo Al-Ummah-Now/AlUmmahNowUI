@@ -85,7 +85,7 @@ const title = searchable ? fmt(t.search.titleFor, { query: q }, locale) : t.sear
                     <a class="search-video-link" href={v.href}>
                       <span class="search-video-thumb">
                         {videoImg(v.thumbnailUrl) ? <img src={videoImg(v.thumbnailUrl)} alt="" width="320" height="180" loading="lazy" decoding="async" /> : <span class="search-video-blank" aria-hidden="true" />}
-                        {v.isShort ? <span class="search-video-badge">{t.search.short}</span> : clockDuration(v.durationSeconds, locale) && <span class="search-video-badge" dir="ltr">{clockDuration(v.durationSeconds, locale)}</span>}
+                        {v.isShort ? <span class="search-video-badge">{t.search.short}</span> : clockDuration(v.durationSeconds, locale) && <span class="search-video-badge"><bdi dir="ltr">{clockDuration(v.durationSeconds, locale)}</bdi></span>}
                       </span>
                       <span class="search-video-title" dir="auto">{highlightParts(v.title, q).map((part) => (part.mark ? <mark>{part.text}</mark> : part.text))}</span>
                     </a>
