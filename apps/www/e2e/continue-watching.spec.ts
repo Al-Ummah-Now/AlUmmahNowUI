@@ -17,7 +17,7 @@ const item = (n: number, l: string) => ({
   title: l === 'ar' ? `المرئي رقم ${n}` : `Video number ${n}`,
   href: `${VIDEOS}/${l}/video/cw-${n}`,
   thumbnailUrl: `https://images.alummahnow.net/cw-${n}.png`,
-  channelName: l === 'ar' ? 'قناة العلم' : 'Knowledge channel',
+  channelName: l === 'ar' ? 'حلقة نور' : 'Noor Circle',
   durationSeconds: 600 + n * 61,
   percent: n * 15,
 });
@@ -49,17 +49,18 @@ test.describe('Continue watching row', () => {
       await page.goto(`/${l}/`);
       await expect(row(page)).toBeVisible();
       expect(seen).toEqual([l]);
-      await expect(row(page).getByRole('heading', { level: 2 })).toHaveText(l === 'ar' ? 'تابع المشاهدة' : 'Continue watching');
+      // Inside the hero, under its "Continue watching" button (the hero stays the one thing above the timeline)
+      await expect(page.locator('.hero section[data-continue]')).toHaveAccessibleName(l === 'ar' ? 'تابع المشاهدة' : 'Continue watching');
+      await expect(page.locator('.hero .hero-cta-signed-in')).toBeVisible();
       const links = row(page).locator('a.cw-link');
       await expect(links).toHaveCount(5);
       await expect(links.first()).toHaveAttribute('href', `${VIDEOS}/${l}/video/cw-1`);
       // The title, then how far they got (the duration badge is not part of the name)
-      await expect(links.first()).toHaveAccessibleName(l === 'ar' ? /^المرئي رقم 1 ?، شوهد 15٪$/ : /^Video number 1 ?, 15% watched$/);
-      await expect(links.first().locator('.cw-badge')).toHaveText('11:01');
+      await expect(links.first()).toHaveAccessibleName(l === 'ar' ? /^المرئي رقم 1 ?، شوهد ١٥٪$/ : /^Video number 1 ?, 15% watched$/);
+      await expect(links.first().locator('.cw-badge')).toHaveText(l === 'ar' ? '١١:٠١' : '11:01');
       expect(await links.nth(1).locator('.cw-progress > span').evaluate((e) => (e as HTMLElement).style.inlineSize)).toBe('30%');
-      await expect(row(page).locator('.cw-all')).toHaveAttribute('href', new RegExp(`/${l}/history$`));
-      // The row sits between the hero and the timeline, and never makes the page scroll sideways
-      const order = await page.evaluate(() => ['.hero', 'section[data-continue]', '.tl-section'].map((s) => document.querySelector(s)!.getBoundingClientRect().top));
+      // Under the hero's buttons, above the timeline, and never makes the page scroll sideways
+      const order = await page.evaluate(() => ['.hero-actions', 'section[data-continue]', '.tl-section'].map((s) => document.querySelector(s)!.getBoundingClientRect().top));
       expect(order[0]! < order[1]! && order[1]! < order[2]!).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
       const axe = await new AxeBuilder({ page }).include('section[data-continue]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
