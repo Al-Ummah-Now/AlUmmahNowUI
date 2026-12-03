@@ -211,7 +211,7 @@ export const ar: Messages = {
     placeholder: 'بحث',
     submit: 'بحث',
     suggestions: 'اقتراحات',
-    articles: 'مقالات',
+    articles: 'المقالات',
     scholars: 'العلماء',
     cards: 'منشورات البطاقات',
     recent: 'عمليات البحث الأخيرة',

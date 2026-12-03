@@ -2426,15 +2426,11 @@ html[data-js] .ci-deck .tl-ov {
   -webkit-backdrop-filter: var(--aun-glass-blur);
   backdrop-filter: var(--aun-glass-blur);
 }
-/* In the phone menu panel (a scroll box as tall as its content) the list is part of the panel: it
-   pushes the panel down instead of hanging out of it, where the panel clipped it */
-.aun-header-panel .search-popup {
-  position: static;
-  inline-size: 100%;
-  max-block-size: none;
-  margin-block-start: 0.375rem;
-  /* in the flow there is nothing to shift (menu-fit's sideways or upward move) */
-  translate: none !important;
+/* In the phone menu panel (a scroll box as tall as its content) the suggestions hung out of the panel,
+   which clipped them below the search box. While they are open the panel reaches the bottom of the
+   screen, so the list (kept on screen and height-capped by menu-fit) shows whole. */
+.aun-header-panel:has(.search-popup:not([hidden])) {
+  block-size: calc(100dvh - var(--aun-header-height, 4rem));
 }
 .search-popup[hidden] {
   display: none;
