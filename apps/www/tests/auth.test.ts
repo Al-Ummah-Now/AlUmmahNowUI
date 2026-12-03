@@ -354,13 +354,28 @@ describe('access token verification', () => {
   it('accepts a valid token from the issuer and maps properties', async () => {
     const { publicKey, privateKey } = await generateKeyPair('ES256');
     const jwks = createLocalJWKSet({ keys: [{ ...(await exportJWK(publicKey)), kid: 'k', alg: 'ES256' }] });
-    const sign = (iss: string, exp = '1h') =>
-      new SignJWT({ mode: 'access', type: 'user', properties: { id: 'u1', email: 'a@x', name: 'Amina', roles: ['Moderator'] } })
+    const sign = (iss: string, exp = '1h', aud: string | null = cfg.clientId) => {
+      const jwt = new SignJWT({ mode: 'access', type: 'user', properties: { id: 'u1', email: 'a@x', name: 'Amina', roles: ['Moderator'] } })
         .setProtectedHeader({ alg: 'ES256', kid: 'k' })
-        .setSubject('user:u1').setIssuer(iss).setAudience('x').setIssuedAt().setExpirationTime(exp)
-        .sign(privateKey);
+        .setSubject('user:u1').setIssuer(iss).setIssuedAt().setExpirationTime(exp);
+      return (aud === null ? jwt : jwt.setAudience(aud)).sign(privateKey);
+    };
     expect(await sessionFromAccessToken(await sign(cfg.authUrl), cfg, jwks)).toEqual({ sub: 'u1', name: 'Amina', email: 'a@x', roles: ['Moderator'] });
     await expect(sessionFromAccessToken(await sign('https://evil.example'), cfg, jwks)).rejects.toThrow();
     await expect(sessionFromAccessToken(await sign(cfg.authUrl, '-1m'), cfg, jwks)).rejects.toThrow();
+  });
+
+  it('refuses a token made for another app, for an API resource, or with no audience', async () => {
+    const { publicKey, privateKey } = await generateKeyPair('ES256');
+    const jwks = createLocalJWKSet({ keys: [{ ...(await exportJWK(publicKey)), kid: 'k', alg: 'ES256' }] });
+    const sign = (aud: string | null) => {
+      const jwt = new SignJWT({ mode: 'access', type: 'user', properties: { id: 'u1' } })
+        .setProtectedHeader({ alg: 'ES256', kid: 'k' })
+        .setSubject('user:u1').setIssuer(cfg.authUrl).setIssuedAt().setExpirationTime('1h');
+      return (aud === null ? jwt : jwt.setAudience(aud)).sign(privateKey);
+    };
+    for (const aud of ['videos-web', 'https://videos.api.qa.alummahnow.net', 'https://mcp.qa.alummahnow.net/mcp', null]) {
+      await expect(sessionFromAccessToken(await sign(aud), cfg, jwks), String(aud)).rejects.toThrow();
+    }
   });
 });

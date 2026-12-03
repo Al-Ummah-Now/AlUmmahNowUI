@@ -109,9 +109,13 @@ interface AccessClaims {
   properties?: { id?: string; email?: string; name?: string };
 }
 
-/** Verifies an access token (JWKS signature, issuer, exp) and returns the account fields. */
+/**
+ * Verifies an access token (JWKS signature, issuer, aud, exp) and returns the account fields. `aud`
+ * must be the sites client id: a token issued to another app, or to an API resource (an agent's
+ * token, wiki AUN-AGENTS), is not a site sign-in.
+ */
 export async function accountFromAccessToken(token: string, cfg: Config, getKey: JWTVerifyGetKey = remoteJwks(cfg.authUrl)): Promise<{ sub: string; name: string | null; email: string | null }> {
-  const { payload } = await jwtVerify<AccessClaims>(token, getKey, { issuer: cfg.authUrl, requiredClaims: ['exp', 'sub'] });
+  const { payload } = await jwtVerify<AccessClaims>(token, getKey, { issuer: cfg.authUrl, audience: cfg.clientId, requiredClaims: ['exp', 'sub', 'aud'] });
   if (payload.mode && payload.mode !== 'access') throw new Error('not an access token');
   const p = payload.properties ?? {};
   return {
