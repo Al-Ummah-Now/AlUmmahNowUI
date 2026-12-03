@@ -8,6 +8,7 @@ import {
   groupDownloadArtifactsByPlatform,
   groupDownloadsByApp,
   metaSeparator,
+  notAvailableForLabel,
   type PublicDownloadFile,
 } from '../src/lib/downloads';
 
@@ -63,8 +64,16 @@ describe('www downloads helpers', () => {
 
     expect(detectDownloadOs('Mozilla/5.0 (Windows NT 10.0; Win64; x64)')).toBe('windows');
     expect(detectDownloadOs('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)')).toBe('macos');
+    expect(detectDownloadOs('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 5)).toBe('ipados');
+    expect(detectDownloadOs('Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36')).toBeNull();
     expect(detectDownloadOs('Mozilla/5.0 (Linux; Android 14; Pixel 8)')).toBe('android');
+    expect(detectDownloadOs('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)')).toBe('ios');
     expect(detectDownloadOs('Mozilla/5.0 (X11; Linux x86_64)')).toBe('linux');
+    expect(detectDownloadOs('CustomBrowser/1.0 (FreeBSD amd64)')).toBeNull();
+    expect(notAvailableForLabel('en', 'ios', 'iPhone')).toBe('Not available for iPhone yet');
+    expect(notAvailableForLabel('ar', 'ios', 'آيفون')).toBe('غير متاح لآيفون بعد');
+    expect(notAvailableForLabel('en', 'ipados', 'iPad')).toBe('Not available for iPad yet');
+    expect(notAvailableForLabel('ar', 'ipados', 'آيباد')).toBe('غير متاح لآيباد بعد');
 
     const byPlatform = groupDownloadArtifactsByPlatform([
       sample({ platform: 'android', kind: 'apk' }),

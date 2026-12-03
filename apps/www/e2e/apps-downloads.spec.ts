@@ -47,7 +47,10 @@ test.describe('www Apps downloads page', () => {
     await expect(page.getByTestId('desktop-cta-viewer-macos')).toContainText('Download for Mac');
     await expect(page.getByTestId('desktop-cta-viewer-windows')).toBeHidden();
 
-    // Linux deb signed -> Preview pill without unsigned note
+    // Studio only has Linux + Android -> Windows visitor gets quiet unavailable line until switching tab
+    await expect(page.getByTestId('desktop-unavailable-studio')).toBeVisible();
+    await expect(page.getByTestId('desktop-unavailable-studio')).toHaveText('Not available for Windows yet');
+    await page.getByTestId('desktop-tab-studio-linux').click();
     await expect(page.getByTestId('desktop-channel-studio-linux')).toHaveText('Preview');
     await expect(page.getByTestId('desktop-unsigned-studio-linux')).toHaveCount(0);
 
@@ -55,12 +58,44 @@ test.describe('www Apps downloads page', () => {
     expect(overflow).toBe(false);
   });
 
+  test('detects iPadOS after hydration on Macintosh UA with touch and treats CrOS as unknown', async ({ browser }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'Desktop context override test');
+
+    // iPadOS Safari desktop-mode UA + touch points -> overrides SSR macos to ipados
+    const ipadCtx = await browser.newContext({
+      viewport: { width: 1024, height: 768 },
+      userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15',
+      hasTouch: true,
+    });
+    await ipadCtx.addInitScript(() => {
+      Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 });
+    });
+    const ipadPage = await ipadCtx.newPage();
+    await ipadPage.goto('/en/apps/');
+    await expect(ipadPage.getByTestId('desktop-unavailable-viewer')).toBeVisible();
+    await expect(ipadPage.getByTestId('desktop-unavailable-viewer')).toHaveText('Not available for iPad yet');
+    await expect(ipadPage.getByTestId('desktop-cta-viewer-macos')).toBeHidden();
+    await expect(ipadPage.getByTestId('desktop-tab-viewer-macos')).toBeVisible();
+    await ipadCtx.close();
+
+    // ChromeOS CrOS UA -> treated as unknown (fallback to Windows first build, not Linux)
+    const crosCtx = await browser.newContext({
+      viewport: { width: 1366, height: 900 },
+      userAgent: 'Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
+    });
+    const crosPage = await crosCtx.newPage();
+    await crosPage.goto('/en/apps/');
+    await expect(crosPage.getByTestId('desktop-cta-viewer-windows')).toBeVisible();
+    await expect(crosPage.getByTestId('desktop-cta-viewer-linux')).toBeHidden();
+    await crosCtx.close();
+  });
+
   test('keeps Arabic version strings verbatim (0-9) inside <bdi dir="ltr">, translates universal, and uses ٠–٩ for dates/sizes', async ({ page }, testInfo) => {
-    const isDesktop = testInfo.project.name === 'desktop';
+    const project = testInfo.project.name;
     await page.goto('/ar/apps/');
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
 
-    if (isDesktop) {
+    if (project === 'desktop') {
       await expect(page.getByTestId('desktop-cta-viewer-windows')).toContainText('تنزيل لويندوز');
       const meta = page.getByTestId('desktop-meta-viewer-windows');
       await expect(meta).toContainText('0.1.0-preview.1');
@@ -78,8 +113,12 @@ test.describe('www Apps downloads page', () => {
       const apkItem = page.getByTestId('desktop-file-viewer-android-apk');
       await expect(apkItem).toContainText('شامل');
       expect((await apkItem.innerText()).toLowerCase()).not.toContain('universal');
+    } else if (project === 'iphone') {
+      await expect(page.getByTestId('mobile-unavailable-viewer')).toBeVisible();
+      await expect(page.getByTestId('mobile-unavailable-viewer')).toHaveText('غير متاح لآيفون بعد');
+      await expect(page.getByTestId('apps-mobile-view-viewer').getByTestId('mobile-cta-viewer')).toBeHidden();
     } else {
-      await expect(page.getByTestId('mobile-cta-viewer')).toContainText('تنزيل لأندرويد');
+      await expect(page.getByTestId('apps-mobile-view-viewer').getByTestId('mobile-cta-viewer')).toContainText('تنزيل لأندرويد');
       const mobileMore = page.getByTestId('mobile-more-viewer');
       await mobileMore.locator('summary').click();
       const apkItem = page.getByTestId('mobile-file-viewer-android-apk');
@@ -91,13 +130,21 @@ test.describe('www Apps downloads page', () => {
     expect(overflow).toBe(false);
   });
 
-  test('phone viewport puts mobile-capable app first with single Android CTA and compact desktop installers list', async ({ page }) => {
+  test('phone viewport puts mobile-capable app first with single Android CTA on Android/unknown or iPhone unavailable line on iPhone', async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/en/apps/');
-    await expect(page.getByTestId('mobile-cta-viewer')).toBeVisible();
-    await expect(page.getByTestId('mobile-cta-viewer')).toContainText('Download for Android');
-    await expect(page.getByTestId('mobile-channel-viewer')).toHaveCount(0);
-    await expect(page.getByTestId('mobile-unsigned-viewer')).toHaveCount(0);
+    const mobileView = page.getByTestId('apps-mobile-view-viewer');
+
+    if (testInfo.project.name === 'iphone') {
+      await expect(mobileView.getByTestId('mobile-unavailable-viewer')).toBeVisible();
+      await expect(mobileView.getByTestId('mobile-unavailable-viewer')).toHaveText('Not available for iPhone yet');
+      await expect(mobileView.getByTestId('mobile-cta-viewer')).toBeHidden();
+    } else {
+      await expect(mobileView.getByTestId('mobile-cta-viewer')).toBeVisible();
+      await expect(mobileView.getByTestId('mobile-cta-viewer')).toContainText('Download for Android');
+      await expect(mobileView.getByTestId('mobile-channel-viewer')).toHaveCount(0);
+      await expect(mobileView.getByTestId('mobile-unsigned-viewer')).toHaveCount(0);
+    }
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     expect(overflow).toBe(false);
