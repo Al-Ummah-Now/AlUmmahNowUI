@@ -31,8 +31,8 @@ const MOBILE_PLATFORMS = new Set(['android', 'ios', 'ipados']);
 const APP_ORDER: readonly PublicDownloadApp[] = ['viewer', 'studio', 'tools'];
 const PLATFORM_DISPLAY_ORDER = [
   'windows',
-  'macos',
   'linux',
+  'macos',
   'android',
   'ios',
   'ipados',

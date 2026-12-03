@@ -3342,25 +3342,19 @@ html.fanous-street .reading :is(.prose :is(h1, h2, h3, h4), .pb-b.pb-t-none .pb-
 }
 
 /* ---------- apps download page (OS spotlight, inline brand icons, lightweight glass) ---------- */
-.apps-page {
-  display: flex;
-  flex-direction: column;
-  gap: 2.5rem;
-  max-inline-size: 56rem;
-}
-.apps-hero .page-intro {
-  margin-block-end: 0;
-}
 .apps-hairline {
   height: 1px;
   border: 0;
-  margin-block: 1.125rem 0;
+  margin-block: 0.875rem 0;
   background: linear-gradient(to inline-end, var(--aun-glass-edge), transparent);
 }
 .apps-sections {
   display: flex;
   flex-direction: column;
   gap: 2.5rem;
+}
+.apps-section {
+  max-inline-size: 56rem;
 }
 .apps-section-mobile-first {
   order: 1;
