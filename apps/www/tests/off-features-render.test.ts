@@ -156,7 +156,7 @@ describe('/apps/ page when off or empty', () => {
     expect((await renderApps('n1d1', errFetch)).status).toBe(404);
   });
 
-  it('ar renders Arabic comma «،» outside <bdi> in meta line and never ", "', async () => {
+  it('ar renders Arabic comma «،» outside <bdi> in meta line and detects macos/windows User-Agent', async () => {
     const env: WwwEnv = {
       APP_ENV: 'qa',
       ADMIN_API_URL: 'http://127.0.0.1:9',
@@ -183,25 +183,66 @@ describe('/apps/ page when off or empty', () => {
               prerelease: true,
               osSigned: false,
             },
+            {
+              app: 'viewer',
+              platform: 'macos',
+              arch: 'universal',
+              version: '0.1.0-preview.1',
+              date: '2026-12-01T10:00:00Z',
+              size: 46_000_000,
+              kind: 'dmg',
+              sha256: 'f'.repeat(64),
+              url: 'https://github.com/Al-Ummah-Now/AlUmmahNowDesktop/releases/download/v0.1.0-preview.1/viewer.dmg',
+              channel: 'stable',
+              prerelease: true,
+              osSigned: false,
+            },
           ],
         }),
         { status: 200 },
       )) as typeof fetch;
     try {
-      const res = await container.renderToResponse(AppsPage, {
+      const arRes = await container.renderToResponse(AppsPage, {
         params: { locale: 'ar' },
         locals: { runtime: { env, ctx: { waitUntil: () => undefined } } } as never,
         request: new Request('https://www.qa.alummahnow.net/ar/apps/', {
-          headers: { [FEATURES_HEADER]: 'n1d1' },
+          headers: {
+            [FEATURES_HEADER]: 'n1d1',
+            'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+          },
         }),
       });
-      expect(res.status).toBe(200);
-      const html = await res.text();
+      expect(arRes.status).toBe(200);
+      const html = await arRes.text();
       const doc = new new Window().DOMParser().parseFromString(html, 'text/html');
-      const metaEl = doc.querySelector('p.apps-meta');
+      const winSpotlight = doc.querySelector('[data-testid="desktop-spotlight-viewer-windows"]');
+      expect(winSpotlight).not.toBeNull();
+      expect(winSpotlight?.hasAttribute('hidden')).toBe(false);
+      const macSpotlight = doc.querySelector('[data-testid="desktop-spotlight-viewer-macos"]');
+      expect(macSpotlight?.hasAttribute('hidden')).toBe(true);
+      const metaEl = doc.querySelector('[data-testid="desktop-meta-viewer-windows"]');
       expect(metaEl).not.toBeNull();
-      expect((metaEl?.innerHTML ?? '').trim()).toContain('<bdi dir="ltr">0.1.0-preview.1</bdi>، ');
+      expect((metaEl?.innerHTML ?? '').trim()).toContain('<bdi dir="ltr" class="apps-version">0.1.0-preview.1</bdi>، ');
       expect(metaEl?.textContent ?? '').not.toContain(', ');
+
+      // macOS User-Agent should render Mac spotlight visible and Windows spotlight hidden
+      const macRes = await container.renderToResponse(AppsPage, {
+        params: { locale: 'en' },
+        locals: { runtime: { env, ctx: { waitUntil: () => undefined } } } as never,
+        request: new Request('https://www.qa.alummahnow.net/en/apps/', {
+          headers: {
+            [FEATURES_HEADER]: 'n1d1',
+            'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',
+          },
+        }),
+      });
+      const macDoc = new new Window().DOMParser().parseFromString(await macRes.text(), 'text/html');
+      expect(
+        macDoc.querySelector('[data-testid="desktop-spotlight-viewer-macos"]')?.hasAttribute('hidden'),
+      ).toBe(false);
+      expect(
+        macDoc.querySelector('[data-testid="desktop-spotlight-viewer-windows"]')?.hasAttribute('hidden'),
+      ).toBe(true);
     } finally {
       globalThis.fetch = origFetch;
     }

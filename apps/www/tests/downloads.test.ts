@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  detectDownloadOs,
   downloadChannelKey,
+  downloadForLabel,
   formatDate,
   formatDownloadSize,
+  groupDownloadArtifactsByPlatform,
   groupDownloadsByApp,
   metaSeparator,
   type PublicDownloadFile,
@@ -46,14 +49,30 @@ describe('www downloads helpers', () => {
     expect(metaSeparator('ar', '·')).toBe('، ');
     expect(formatDate('2026-12-01T10:00:00Z', 'ar')).toMatch(/[٠-٩]+/);
     expect(formatDownloadSize(512_000, 'ar')).toMatch(/[٠-٩]+/);
+    expect(downloadForLabel('ar', 'windows', 'ويندوز', 'Download for', 'تنزيل على')).toBe('تنزيل لويندوز');
+    expect(downloadForLabel('en', 'macos', 'Mac', 'Download for', 'تنزيل على')).toBe('Download for Mac');
   });
 
-  it('orders apps canonically viewer -> studio -> tools', () => {
+  it('orders apps canonically viewer -> studio -> tools and detects OS from User-Agent', () => {
     const groups = groupDownloadsByApp([
       sample({ app: 'tools' }),
       sample({ app: 'viewer' }),
       sample({ app: 'studio' }),
     ]);
     expect(groups.map((g) => g.app)).toEqual(['viewer', 'studio', 'tools']);
+
+    expect(detectDownloadOs('Mozilla/5.0 (Windows NT 10.0; Win64; x64)')).toBe('windows');
+    expect(detectDownloadOs('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)')).toBe('macos');
+    expect(detectDownloadOs('Mozilla/5.0 (Linux; Android 14; Pixel 8)')).toBe('android');
+    expect(detectDownloadOs('Mozilla/5.0 (X11; Linux x86_64)')).toBe('linux');
+
+    const byPlatform = groupDownloadArtifactsByPlatform([
+      sample({ platform: 'android', kind: 'apk' }),
+      sample({ platform: 'windows', kind: 'msi' }),
+      sample({ platform: 'windows', kind: 'zip' }),
+      sample({ platform: 'macos', kind: 'dmg' }),
+    ]);
+    expect(byPlatform.map((g) => g.platform)).toEqual(['windows', 'macos', 'android']);
+    expect(byPlatform[0]!.files.map((f) => f.kind)).toEqual(['msi', 'zip']);
   });
 });
