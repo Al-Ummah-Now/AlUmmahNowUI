@@ -33,10 +33,13 @@ export function renderCard(item: ContinueItem, labels: Labels, locale: Locale, d
   }
   const time = clockDuration(item.durationSeconds, locale);
   if (time) {
+    // the badge sits at the inline end of the reading direction (bottom-left in Arabic); the time itself reads left to right
     const badge = el('span', 'cw-badge');
-    badge.dir = 'ltr';
     badge.setAttribute('aria-hidden', 'true');
-    badge.textContent = time;
+    const clock = el('bdi');
+    clock.dir = 'ltr';
+    clock.textContent = time;
+    badge.append(clock);
     thumb.append(badge);
   }
   const bar = el('span', 'cw-progress');
