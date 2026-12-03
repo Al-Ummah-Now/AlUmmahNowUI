@@ -117,7 +117,7 @@ test('ar: the header box suggests matching videos after the scholars, linking to
   await expect(list.getByRole('group')).toHaveCount(3);
   await expect(list.getByRole('group').first()).toContainText('المرئيات');
   expect(new URL(seen[seen.length - 1]!).searchParams.get('types')).toBe('video');
-  // The whole list is on screen, in the phone menu panel too (the panel once clipped it)
+  // The whole list is on screen, in the phone search sheet too
   await expect(list.getByRole('option').last()).toBeInViewport();
   const results = await new AxeBuilder({ page }).include('form[data-search]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   expect(results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([]);

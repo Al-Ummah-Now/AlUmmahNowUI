@@ -2426,12 +2426,6 @@ html[data-js] .ci-deck .tl-ov {
   -webkit-backdrop-filter: var(--aun-glass-blur);
   backdrop-filter: var(--aun-glass-blur);
 }
-/* In the phone menu panel (a scroll box as tall as its content) the suggestions hung out of the panel,
-   which clipped them below the search box. While they are open the panel reaches the bottom of the
-   screen, so the list (kept on screen and height-capped by menu-fit) shows whole. */
-.aun-header-panel:has(.search-popup:not([hidden])) {
-  block-size: calc(100dvh - var(--aun-header-height, 4rem));
-}
 .search-popup[hidden] {
   display: none;
 }
