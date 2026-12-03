@@ -469,7 +469,8 @@ a:hover {
   position: relative;
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(11.5rem, 13rem);
+  /* whole cards only: three across the hero's column (two on a phone); the rest scroll into view */
+  grid-auto-columns: calc((100% - 2rem) / 3);
   gap: 1rem;
   margin: 0;
   padding: 0.25rem 0.125rem 0.75rem;
@@ -557,7 +558,7 @@ a:hover {
 }
 @media (max-width: 40rem) {
   .cw-list {
-    grid-auto-columns: 64%;
+    grid-auto-columns: calc((100% - 0.75rem) / 2);
     gap: 0.75rem;
   }
 }
