@@ -2,11 +2,13 @@
  * The videos API's search, as e2e/stub-cms.ts answers it for www's local E2E (www's VIDEOS_API_URL
  * points at the stub): `GET /api/search?type=video` (the search page, server-side) and
  * `GET /api/search/suggestions?types=video` (the search boxes, from the browser). Any query
- * matches the same two videos; the word "novideos" matches none.
+ * matches the same four videos; the word "novideos" matches none.
  */
 export const STUB_VIDEOS = [
-  { id: 'stub-video-1', en: 'Patience in hard times', ar: 'الصبر في الشدائد', channel: { en: 'Knowledge channel', ar: 'قناة العلم' }, duration: 754, isShort: false },
-  { id: 'stub-short-1', en: 'A minute on patience', ar: 'دقيقة عن الصبر', channel: { en: 'Knowledge channel', ar: 'قناة العلم' }, duration: 48, isShort: true },
+  { id: 'stub-video-1', en: 'Patience in hard times', ar: 'الصبر في الشدائد', channel: { en: 'Noor Circle', ar: 'حلقة نور' }, duration: 754, isShort: false },
+  { id: 'stub-short-1', en: 'A minute on patience', ar: 'دقيقة عن الصبر', channel: { en: 'Noor Circle', ar: 'حلقة نور' }, duration: 48, isShort: true },
+  { id: 'stub-video-2', en: 'The patience of Prophet Ayyub', ar: 'صبر النبي أيوب', channel: { en: 'Seerah Stories', ar: 'قصص السيرة' }, duration: 1445, isShort: false },
+  { id: 'stub-video-3', en: 'Patience with our parents', ar: 'الصبر مع الوالدين', channel: { en: 'Family Talks', ar: 'أحاديث الأسرة' }, duration: 581, isShort: false },
 ];
 
 export function videoSearchFixture(url: URL): { status: number; body: unknown } | null {
