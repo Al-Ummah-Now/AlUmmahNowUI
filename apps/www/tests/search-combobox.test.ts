@@ -121,7 +121,7 @@ describe('search combobox', () => {
     ({ destroy } = initCombobox(form, { store, fetchHits, fetchScholars, fetchVideos, navigate, submit, debounceMs: 200 }));
     await type('ahmad');
     expect(options().map((o) => o.textContent)).toEqual(['Ahmad', t.seeAll.replace('{query}', 'ahmad')]);
-    expect(status()).toBe(t.countOne);
+    expect(status()).toBe('1 suggestion');
   });
 
   it('lists matching scholars first, in their own group, linking to their pages', async () => {

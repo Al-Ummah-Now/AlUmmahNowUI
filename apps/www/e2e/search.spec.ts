@@ -108,7 +108,7 @@ test('en: the suggest endpoint failing leaves the full search working', async ({
 test('ar: the header box suggests matching videos after the scholars, linking to the videos site', async ({ page }) => {
   await stubSuggest(page);
   const seen = await stubVideoSuggest(page, [
-    { text: 'الصبر في الشدائد', type: 'video', id: 'vid-sabr', thumbnailUrl: null, subtitle: 'قناة العلم', metadata: { videoId: 'vid-sabr', isShort: false, duration: 754 } },
+    { text: 'الصبر في الشدائد', type: 'video', id: 'vid-sabr', thumbnailUrl: null, subtitle: 'حلقة نور', metadata: { videoId: 'vid-sabr', isShort: false, duration: 754 } },
   ]);
   await page.goto('/ar/');
   const box = await headerSearch(page, 'ابحث في المرئيات والمقالات');
@@ -136,12 +136,12 @@ test.describe('full search: videos', () => {
       const section = page.locator('[data-search-videos]');
       await expect(section.getByRole('heading', { level: 3 })).toHaveText(l === 'ar' ? 'المرئيات' : 'Videos');
       const links = section.locator('.search-video-link');
-      await expect(links).toHaveCount(2);
+      await expect(links).toHaveCount(4);
       await expect(links.first()).toHaveAttribute('href', new RegExp(`/${l}/video/stub-video-1$`));
       await expect(links.first()).toContainText(l === 'ar' ? 'الصبر في الشدائد' : 'Patience in hard times');
       await expect(links.first().locator('.search-video-badge')).toHaveText(l === 'ar' ? '١٢:٣٤' : '12:34');
       await expect(links.nth(1).locator('.search-video-badge')).toHaveText(l === 'ar' ? 'مقطع قصير' : 'Short');
-      await expect(section.locator('.search-video-channel').first()).toHaveText(l === 'ar' ? 'قناة العلم' : 'Knowledge channel');
+      await expect(section.locator('.search-video-channel').first()).toHaveText(l === 'ar' ? 'حلقة نور' : 'Noor Circle');
       await expect(section.locator('.search-section-more')).toHaveAttribute('href', new RegExp(`/${l}/search\\?q=`));
       // The articles section follows (the stub CMS has no search: its message, not an error page)
       await expect(page.locator('#search-posts-heading')).toHaveText(l === 'ar' ? 'مقالات' : 'Articles');
