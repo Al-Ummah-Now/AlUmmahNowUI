@@ -30,10 +30,12 @@ const readBody = (req: IncomingMessage) => new Promise<string>((ok) => {
   req.on('end', () => ok(data));
 });
 
-async function accessToken(): Promise<string> {
+/** Like Auth: the token's audience is the app that asked for it (the sites check it, AlUmmahNowUI#172). */
+async function accessToken(clientId: string): Promise<string> {
   return new SignJWT({ mode: 'access', type: 'user', properties: { id: 'usr_viewer', name: 'Test Viewer', email: 'viewer@example.com' } })
     .setProtectedHeader({ alg: 'ES256', kid: 'stub' })
     .setIssuer(ORIGIN)
+    .setAudience(clientId)
     .setSubject('user:usr_viewer')
     .setExpirationTime('15m')
     .sign(privateKey);
@@ -106,7 +108,7 @@ createServer(async (req, res) => {
         codes.delete(code);
         const rt = `rt-${++counter}`;
         liveRefresh.add(rt);
-        return send(res, 200, { access_token: await accessToken(), refresh_token: rt });
+        return send(res, 200, { access_token: await accessToken(form.get('client_id') ?? ''), refresh_token: rt });
       }
       if (form.get('grant_type') === 'refresh_token') {
         const rt = form.get('refresh_token') ?? '';
@@ -114,7 +116,7 @@ createServer(async (req, res) => {
         liveRefresh.delete(rt);
         const next = `rt-${++counter}`;
         liveRefresh.add(next);
-        return send(res, 200, { access_token: await accessToken(), refresh_token: next });
+        return send(res, 200, { access_token: await accessToken(form.get('client_id') ?? ''), refresh_token: next });
       }
       return send(res, 400, { error: 'unsupported_grant_type' });
     }
