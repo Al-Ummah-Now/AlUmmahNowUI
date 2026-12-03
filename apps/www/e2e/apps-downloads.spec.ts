@@ -20,13 +20,24 @@ test.describe('www Apps downloads page', () => {
     await expect(page.getByTestId('desktop-channel-viewer-windows')).toHaveText('Preview');
     await expect(page.getByTestId('desktop-unsigned-viewer-windows')).toContainText('unknown publisher');
 
-    // More options disclosure keeps MSI before ZIP + SHA-256
+    // More options disclosure keeps MSI before ZIP + truncated SHA-256 with Copy action inside spotlight width
+    const spotlight = page.getByTestId('apps-desktop-view-viewer').locator('.apps-spotlight');
+    const box = await spotlight.boundingBox();
+    expect(box?.width ?? 999).toBeLessThanOrEqual(450);
+
     const more = page.getByTestId('desktop-more-viewer-windows');
     await more.locator('summary').click();
     const msiItem = page.getByTestId('desktop-file-viewer-windows-msi');
     await expect(msiItem).toBeVisible();
     await expect(msiItem).toContainText('MSI installer');
     await expect(page.getByTestId('desktop-file-viewer-windows-zip')).toContainText('ZIP archive');
+
+    const copyBtn = page.getByTestId('desktop-copy-viewer-windows-msi');
+    await expect(copyBtn).toHaveText('Copy');
+    await copyBtn.click();
+    await expect(copyBtn).toHaveText('Copied');
+    const expandedBox = await spotlight.boundingBox();
+    expect(expandedBox?.width ?? 999).toBeLessThanOrEqual(450);
 
     // Switch Other platforms tab -> Mac
     const macTab = page.getByTestId('desktop-tab-viewer-macos');

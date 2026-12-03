@@ -282,6 +282,8 @@ export const ar: Messages = {
     moreOptions: 'خيارات إضافية',
     downloadForPrefix: 'تنزيل على',
     download: 'تنزيل',
+    copyAction: 'نسخ',
+    copiedLabel: 'تم النسخ',
     versionLabel: 'الإصدار',
     releasedLabel: 'تاريخ النشر',
     sizeLabel: 'الحجم',
