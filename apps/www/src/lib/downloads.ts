@@ -29,9 +29,79 @@ export interface PublicDownloadsData {
 const DESKTOP_PLATFORMS = new Set(['windows', 'macos', 'linux']);
 const MOBILE_PLATFORMS = new Set(['android', 'ios', 'ipados']);
 const APP_ORDER: readonly PublicDownloadApp[] = ['viewer', 'studio', 'tools'];
+const PLATFORM_DISPLAY_ORDER = [
+  'windows',
+  'macos',
+  'linux',
+  'android',
+  'ios',
+  'ipados',
+  'tvos',
+  'androidtv',
+  'firetv',
+  'tizen',
+  'webos',
+] as const;
 
 export const isDesktopPlatform = (platform: string) => DESKTOP_PLATFORMS.has(platform);
 export const isMobilePlatform = (platform: string) => MOBILE_PLATFORMS.has(platform);
+
+/** Detect visitor OS from User-Agent header or navigator.userAgent. */
+export function detectDownloadOs(userAgent: string): string | null {
+  const ua = userAgent.toLowerCase();
+  if (!ua) return null;
+  if (/\bandroid\b/.test(ua)) return 'android';
+  if (/\biphone\b|\bipod\b/.test(ua)) return 'ios';
+  if (/\bipad\b/.test(ua)) return 'ipados';
+  if (/macintosh|mac os x/.test(ua)) return 'macos';
+  if (/windows nt|win32|win64/.test(ua)) return 'windows';
+  if (/\blinux\b|\bx11\b/.test(ua)) return 'linux';
+  return null;
+}
+
+/** Natural CTA label per locale + OS (Arabic uses preposition «لـ» for core OS names). */
+export function downloadForLabel(
+  locale: Locale,
+  platform: string,
+  platformText: string,
+  enPrefix: string,
+  arPrefix: string,
+): string {
+  if (locale === 'ar') {
+    switch (platform) {
+      case 'windows': return 'تنزيل لويندوز';
+      case 'macos': return 'تنزيل لماك';
+      case 'linux': return 'تنزيل للينكس';
+      case 'android': return 'تنزيل لأندرويد';
+      case 'ios': return 'تنزيل لآيفون';
+      case 'ipados': return 'تنزيل لآيباد';
+      default: return `${arPrefix} ${platformText}`;
+    }
+  }
+  return `${enPrefix} ${platformText}`;
+}
+
+export function groupDownloadArtifactsByPlatform(
+  files: readonly PublicDownloadFile[],
+): Array<{ platform: string; files: PublicDownloadFile[] }> {
+  const groups = new Map<string, PublicDownloadFile[]>();
+  for (const file of files) {
+    const existing = groups.get(file.platform);
+    if (existing) existing.push(file);
+    else groups.set(file.platform, [file]);
+  }
+  const ordered: Array<{ platform: string; files: PublicDownloadFile[] }> = [];
+  for (const platform of PLATFORM_DISPLAY_ORDER) {
+    const list = groups.get(platform);
+    if (list && list.length > 0) ordered.push({ platform, files: list });
+  }
+  for (const [platform, list] of groups.entries()) {
+    if (!(PLATFORM_DISPLAY_ORDER as readonly string[]).includes(platform)) {
+      ordered.push({ platform, files: list });
+    }
+  }
+  return ordered;
+}
 
 export function groupDownloadsByApp(files: PublicDownloadFile[]): Array<{ app: PublicDownloadApp; files: PublicDownloadFile[] }> {
   const out: Array<{ app: PublicDownloadApp; files: PublicDownloadFile[] }> = [];

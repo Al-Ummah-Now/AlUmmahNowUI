@@ -1,12 +1,17 @@
 ---
 import BaseLayout from '../../../layouts/BaseLayout.astro';
+import OsIcon from '../../../components/OsIcon.astro';
+import type { Locale } from '../../../lib/locale';
 import { loadChrome, markSource, requestContext, routeLocale } from '../../../lib/context';
 import { featuresFromRequest } from '../../../lib/features';
 import {
+  detectDownloadOs,
   downloadChannelKey,
+  downloadForLabel,
   fetchPublicDownloads,
   formatDate,
   formatDownloadSize,
+  groupDownloadArtifactsByPlatform,
   groupDownloadsByApp,
   isDesktopPlatform,
   isMobilePlatform,
@@ -17,7 +22,8 @@ import {
 
 const locale = routeLocale(Astro);
 if (!locale) return new Response(null, { status: 404 });
-const rc = requestContext(Astro, locale);
+const lang: Locale = locale;
+const rc = requestContext(Astro, lang);
 const { cfg, t } = rc;
 if (!featuresFromRequest(Astro.request).appDownloads) {
   return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
@@ -28,17 +34,10 @@ if (downloads.status !== 'ok' || downloads.files.length === 0) {
   return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
 }
 markSource(Astro, rc);
+Astro.response.headers.set('Vary', 'User-Agent');
 
-const desktopFiles = downloads.files.filter((f) => isDesktopPlatform(f.platform));
-const mobileFiles = downloads.files.filter((f) => isMobilePlatform(f.platform));
-const otherFiles = downloads.files.filter((f) => !isDesktopPlatform(f.platform) && !isMobilePlatform(f.platform));
-const hasDesktop = desktopFiles.length > 0;
-const hasMobile = mobileFiles.length > 0;
-
-const groups: Array<{ id: 'mobile' | 'desktop' | 'other'; title: string; files: PublicDownloadFile[] }> = [];
-if (mobileFiles.length > 0) groups.push({ id: 'mobile', title: t.appDownloads.mobileSection, files: mobileFiles });
-if (desktopFiles.length > 0) groups.push({ id: 'desktop', title: t.appDownloads.desktopSection, files: desktopFiles });
-if (otherFiles.length > 0) groups.push({ id: 'other', title: t.appDownloads.otherSection, files: otherFiles });
+const detectedOs = detectDownloadOs(Astro.request.headers.get('user-agent') ?? '');
+const sep = metaSeparator(lang, '·').trim();
 
 function appMeta(app: PublicDownloadApp) {
   if (app === 'studio') return { name: t.appDownloads.appStudioName, desc: t.appDownloads.appStudioDesc };
@@ -52,6 +51,8 @@ function platformLabel(platform: string): string {
     case 'macos': return t.appDownloads.platformMacos;
     case 'linux': return t.appDownloads.platformLinux;
     case 'android': return t.appDownloads.platformAndroid;
+    case 'ios': return t.appDownloads.platformIos;
+    case 'ipados': return t.appDownloads.platformIpados;
     case 'tvos': return t.appDownloads.platformTvos;
     case 'androidtv': return t.appDownloads.platformAndroidTv;
     case 'firetv': return t.appDownloads.platformFireTv;
@@ -59,6 +60,16 @@ function platformLabel(platform: string): string {
     case 'webos': return t.appDownloads.platformWebos;
     default: return platform;
   }
+}
+
+function downloadButtonText(platform: string): string {
+  return downloadForLabel(
+    lang,
+    platform,
+    platformLabel(platform),
+    t.appDownloads.downloadForPrefix,
+    t.appDownloads.downloadForPrefix,
+  );
 }
 
 function kindLabel(kind: string): string {
@@ -78,16 +89,60 @@ function kindLabel(kind: string): string {
 }
 
 function archLabel(arch: string): { text: string; ltr: boolean } {
-  if (arch.toLowerCase() === 'universal') return { text: t.appDownloads.archUniversal, ltr: false };
-  return { text: arch, ltr: /^[A-Za-z0-9._-]+$/.test(arch) };
+  if (arch === 'universal') {
+    const text = t.appDownloads.archUniversal;
+    return { text, ltr: /^[A-Za-z0-9._-]+$/.test(text) };
+  }
+  return { text: arch, ltr: true };
 }
 
-function unsignedHelp(file: PublicDownloadFile): string | null {
+function channelLabel(file: PublicDownloadFile): string | null {
+  const key = downloadChannelKey(file);
+  if (key === 'preview') return t.appDownloads.channelPreview;
+  if (key === 'beta') return t.appDownloads.channelBeta;
+  return null;
+}
+
+function unsignedText(file: PublicDownloadFile): string | null {
   if (file.osSigned) return null;
   if (file.platform === 'windows') return t.appDownloads.unsignedWindows;
   if (file.platform === 'macos') return t.appDownloads.unsignedMacos;
   return t.appDownloads.unsignedOther;
 }
+
+const appSections = groupDownloadsByApp(downloads.files).map(({ app, files }) => {
+  const groups = groupDownloadArtifactsByPlatform(files);
+  const desktopGroups = groups.filter((g) => isDesktopPlatform(g.platform));
+  const mobileGroups = groups.filter((g) => isMobilePlatform(g.platform));
+  const otherGroups = groups.filter(
+    (g) => !isDesktopPlatform(g.platform) && !isMobilePlatform(g.platform),
+  );
+  const desktopPrimary =
+    (detectedOs ? groups.find((g) => g.platform === detectedOs) : undefined) ??
+    desktopGroups[0] ??
+    groups[0]!;
+  const mobilePrimary =
+    (detectedOs ? mobileGroups.find((g) => g.platform === detectedOs) : undefined) ??
+    mobileGroups[0];
+  const mobileSecondaryGroups = mobilePrimary
+    ? [
+        ...desktopGroups,
+        ...otherGroups,
+        ...mobileGroups.filter((g) => g.platform !== mobilePrimary.platform),
+      ]
+    : [...desktopGroups, ...otherGroups];
+
+  return {
+    app,
+    meta: appMeta(app),
+    groups,
+    desktopGroups,
+    mobileGroups,
+    desktopPrimary,
+    mobilePrimary,
+    mobileSecondaryGroups,
+  };
+});
 ---
 <BaseLayout
   cfg={cfg}
@@ -98,102 +153,299 @@ function unsignedHelp(file: PublicDownloadFile): string | null {
   nav={chrome.nav}
   settings={chrome.settings}
 >
-  <div class="page-head">
-    <div class="wrap">
-      <h1>{t.appDownloads.title}</h1>
-      <p class="lede">{t.appDownloads.intro}</p>
-      {hasMobile && (
-        <div class="apps-callout apps-phone-callout" data-testid="apps-phone-mention">
-          <strong>{t.appDownloads.phoneCalloutTitle}</strong>
-          <p>{hasDesktop ? t.appDownloads.phoneCalloutBody : t.appDownloads.phoneCalloutBodyOnly}</p>
-        </div>
-      )}
-      {hasDesktop && (
-        <div class="apps-callout apps-desktop-callout" data-testid="apps-desktop-mention">
-          <strong>{t.appDownloads.desktopCalloutTitle}</strong>
-          <p>{hasMobile ? t.appDownloads.desktopCalloutBody : t.appDownloads.desktopCalloutBodyOnly}</p>
-        </div>
-      )}
-    </div>
-  </div>
+  <div class="apps-page" data-testid="apps-download-page" data-ssr-os={detectedOs ?? ''}>
+    <header class="apps-hero">
+      <h1 class="page-title">{t.appDownloads.title}</h1>
+      <p class="page-intro">{t.appDownloads.intro}</p>
+      <hr class="apps-hairline" aria-hidden="true" />
+    </header>
 
-  <section class="section" aria-label={t.appDownloads.title}>
-    <div class="wrap">
-      <div class="apps-groups" data-testid="apps-groups">
-          {groups.map((group) => (
-            <section
-              id={group.id}
-              aria-labelledby={`apps-h-${group.id}`}
-              class={`apps-group-${group.id}`}
-              data-testid={`apps-section-${group.id}`}
+    <div class="apps-sections">
+      {appSections.map((sec) => {
+        const hasMobile = sec.mobileGroups.length > 0;
+        const desktopAnchorId =
+          sec.app === 'studio' && sec.desktopGroups.length > 0 ? 'desktop-studio' : undefined;
+        const mobileAnchorId =
+          sec.app === 'studio' && sec.mobileGroups.length > 0 ? 'mobile-studio' : undefined;
+
+        return (
+          <section
+            class={`apps-section ${hasMobile ? 'apps-section-mobile-first' : 'apps-section-desktop-only'}`}
+            aria-labelledby={`app-heading-${sec.app}`}
+            data-app-section={sec.app}
+            data-testid={`apps-section-${sec.app}`}
+          >
+            <div class="apps-section-head">
+              <h2 id={`app-heading-${sec.app}`}>{sec.meta.name}</h2>
+              <p class="apps-section-desc">{sec.meta.desc}</p>
+              <hr class="apps-hairline" aria-hidden="true" />
+            </div>
+
+            <div
+              id={desktopAnchorId}
+              class="apps-desktop-view"
+              data-testid={`apps-desktop-view-${sec.app}`}
             >
-              <h2 id={`apps-h-${group.id}`}>{group.title}</h2>
-              <div class="apps-cards">
-                {groupDownloadsByApp(group.files).map(({ app, files: appFiles }) => {
-                  const info = appMeta(app);
+              <div class="apps-spotlight-panels">
+                {sec.groups.map((grp) => {
+                  const primaryFile = grp.files[0]!;
+                  const isActive = grp.platform === sec.desktopPrimary.platform;
+                  const badge = channelLabel(primaryFile);
+                  const unsigned = unsignedText(primaryFile);
                   return (
-                    <article class="apps-card" id={`${group.id}-${app}`} data-testid={`apps-card-${group.id}-${app}`}>
-                      <div class="apps-card-head">
-                        <h3>{info.name}</h3>
-                        <p>{info.desc}</p>
+                    <div
+                      class="apps-spotlight aun-glass-lite"
+                      data-spotlight-platform={grp.platform}
+                      data-testid={`desktop-spotlight-${sec.app}-${grp.platform}`}
+                      hidden={!isActive}
+                    >
+                      <div class="apps-cta-row">
+                        <a
+                          href={primaryFile.url}
+                          download
+                          class="aun-btn aun-btn-filled apps-primary-cta"
+                          data-testid={`desktop-cta-${sec.app}-${grp.platform}`}
+                        >
+                          <OsIcon platform={primaryFile.platform} size={22} />
+                          <span>{downloadButtonText(primaryFile.platform)}</span>
+                        </a>
                       </div>
-                      <ul class="apps-file-list">
-                        {appFiles.map((file) => {
-                          const chKey = downloadChannelKey(file);
-                          const chLabel = chKey === 'preview' ? t.appDownloads.channelPreview : chKey === 'beta' ? t.appDownloads.channelBeta : null;
-                          const unsignedText = unsignedHelp(file);
-                          const arch = archLabel(file.arch);
-                          const dateText = formatDate(file.date, locale);
-                          const sizeText = formatDownloadSize(file.size, locale);
-                          const sep = metaSeparator(locale, '·');
-                          return (
-                            <li class="apps-file-row" data-testid={`download-row-${file.app}-${file.platform}-${file.kind}`}>
-                              <div class="apps-file-info">
-                                <div class="apps-file-badges">
-                                  <strong>{platformLabel(file.platform)}</strong>
-                                  <span class="apps-pill">{arch.ltr ? <bdi dir="ltr">{arch.text}</bdi> : arch.text}</span>
-                                  <span class="apps-pill">{kindLabel(file.kind)}</span>
-                                  {chLabel && (
-                                    <span
-                                      class="apps-pill apps-pill-channel"
-                                      data-testid={`download-channel-${file.app}-${file.platform}-${file.kind}`}
-                                    >
-                                      {chLabel}
-                                    </span>
-                                  )}
-                                </div>
-                                <p class="apps-meta" data-testid={`download-meta-${file.app}-${file.platform}-${file.kind}`}>
-                                  {t.appDownloads.versionLabel}: <bdi dir="ltr">{file.version}</bdi>{dateText ? `${sep}${t.appDownloads.releasedLabel}: ${dateText}` : ''}{`${sep}${t.appDownloads.sizeLabel}: ${sizeText}`}
-                                </p>
-                                {unsignedText && (
-                                  <p class="apps-unsigned" data-testid={`download-unsigned-${file.app}-${file.platform}-${file.kind}`}>
-                                    {unsignedText}
-                                  </p>
-                                )}
-                                <details class="apps-sha">
-                                  <summary>{t.appDownloads.checksumLabel}</summary>
-                                  <code dir="ltr">{file.sha256}</code>
-                                </details>
-                              </div>
-                              <a
-                                href={file.url}
-                                rel="noopener noreferrer"
-                                class="button button-primary apps-dl-btn"
-                                data-testid={`download-link-${file.app}-${file.platform}-${file.kind}`}
+
+                      <div class="apps-meta-line" data-testid={`desktop-meta-${sec.app}-${grp.platform}`}>
+                        <span class="apps-meta-text"><bdi dir="ltr" class="apps-version">{primaryFile.version}</bdi>{locale === 'ar' ? '، ' : ' · '}{formatDownloadSize(primaryFile.size, locale)}{locale === 'ar' ? '، ' : ' · '}{formatDate(primaryFile.date, locale)}</span>
+                        {badge ? (
+                          <span class="apps-pill" data-testid={`desktop-channel-${sec.app}-${grp.platform}`}>
+                            {badge}
+                          </span>
+                        ) : null}
+                      </div>
+
+                      {unsigned ? (
+                        <p class="apps-unsigned-note" data-testid={`desktop-unsigned-${sec.app}-${grp.platform}`}>
+                          {unsigned}
+                        </p>
+                      ) : null}
+
+                      <details class="apps-more-options" data-testid={`desktop-more-${sec.app}-${grp.platform}`}>
+                        <summary>{t.appDownloads.moreOptions}</summary>
+                        <ul class="apps-more-list">
+                          {grp.files.map((file) => {
+                            const arch = archLabel(file.arch);
+                            return (
+                              <li
+                                class="apps-more-item"
+                                data-testid={`desktop-file-${sec.app}-${file.platform}-${file.kind}`}
                               >
-                                <span>{t.appDownloads.download} (<bdi dir="ltr">{file.kind.toUpperCase()}</bdi>)</span>
-                              </a>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </article>
+                                <div class="apps-more-item-top">
+                                  <span class="apps-more-item-info">
+                                    <strong>{kindLabel(file.kind)}</strong>
+                                    <span aria-hidden="true">{sep}</span>
+                                    <span>{arch.ltr ? <bdi dir="ltr">{arch.text}</bdi> : arch.text}</span>
+                                    <span aria-hidden="true">{sep}</span>
+                                    <span>{formatDownloadSize(file.size, locale)}</span>
+                                  </span>
+                                  <a href={file.url} download class="apps-more-dl">
+                                    {t.appDownloads.download}
+                                  </a>
+                                </div>
+                                <p class="apps-sha">
+                                  <span>{t.appDownloads.checksumLabel}: </span>
+                                  <code dir="ltr">{file.sha256}</code>
+                                </p>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </details>
+                    </div>
                   );
                 })}
               </div>
-            </section>
-          ))}
-        </div>
+
+              {sec.groups.length > 1 ? (
+                <div class="apps-other-platforms">
+                  <span class="apps-other-label">{t.appDownloads.otherPlatforms}</span>
+                  {sec.groups.map((grp) => {
+                    const isActive = grp.platform === sec.desktopPrimary.platform;
+                    return (
+                      <button
+                        type="button"
+                        class="apps-os-tab"
+                        data-os-tab={grp.platform}
+                        data-testid={`desktop-tab-${sec.app}-${grp.platform}`}
+                        hidden={isActive}
+                      >
+                        <OsIcon platform={grp.platform} size={20} />
+                        <span>{platformLabel(grp.platform)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </div>
+
+            <div
+              id={mobileAnchorId}
+              class="apps-mobile-view"
+              data-testid={`apps-mobile-view-${sec.app}`}
+            >
+              {sec.mobilePrimary ? (
+                <>
+                  {(() => {
+                    const primaryFile = sec.mobilePrimary.files[0]!;
+                    const badge = channelLabel(primaryFile);
+                    const unsigned = unsignedText(primaryFile);
+                    return (
+                      <div class="apps-spotlight aun-glass-lite" data-testid={`mobile-spotlight-${sec.app}`}>
+                        <div class="apps-cta-row">
+                          <a
+                            href={primaryFile.url}
+                            download
+                            class="aun-btn aun-btn-filled apps-primary-cta"
+                            data-testid={`mobile-cta-${sec.app}`}
+                          >
+                            <OsIcon platform={primaryFile.platform} size={22} />
+                            <span>{downloadButtonText(primaryFile.platform)}</span>
+                          </a>
+                        </div>
+
+                        <div class="apps-meta-line" data-testid={`mobile-meta-${sec.app}`}>
+                          <span class="apps-meta-text"><bdi dir="ltr" class="apps-version">{primaryFile.version}</bdi>{locale === 'ar' ? '، ' : ' · '}{formatDownloadSize(primaryFile.size, locale)}{locale === 'ar' ? '، ' : ' · '}{formatDate(primaryFile.date, locale)}</span>
+                          {badge ? (
+                            <span class="apps-pill" data-testid={`mobile-channel-${sec.app}`}>
+                              {badge}
+                            </span>
+                          ) : null}
+                        </div>
+
+                        {unsigned ? (
+                          <p class="apps-unsigned-note" data-testid={`mobile-unsigned-${sec.app}`}>
+                            {unsigned}
+                          </p>
+                        ) : null}
+
+                        <details class="apps-more-options" data-testid={`mobile-more-${sec.app}`}>
+                          <summary>{t.appDownloads.moreOptions}</summary>
+                          <ul class="apps-more-list">
+                            {sec.mobilePrimary.files.map((file) => {
+                              const arch = archLabel(file.arch);
+                              return (
+                                <li
+                                  class="apps-more-item"
+                                  data-testid={`mobile-file-${sec.app}-${file.platform}-${file.kind}`}
+                                >
+                                  <div class="apps-more-item-top">
+                                    <span class="apps-more-item-info">
+                                      <strong>{kindLabel(file.kind)}</strong>
+                                      <span aria-hidden="true">{sep}</span>
+                                      <span>{arch.ltr ? <bdi dir="ltr">{arch.text}</bdi> : arch.text}</span>
+                                      <span aria-hidden="true">{sep}</span>
+                                      <span>{formatDownloadSize(file.size, locale)}</span>
+                                    </span>
+                                    <a href={file.url} download class="apps-more-dl">
+                                      {t.appDownloads.download}
+                                    </a>
+                                  </div>
+                                  <p class="apps-sha">
+                                    <span>{t.appDownloads.checksumLabel}: </span>
+                                    <code dir="ltr">{file.sha256}</code>
+                                  </p>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </details>
+                      </div>
+                    );
+                  })()}
+                </>
+              ) : null}
+
+              {sec.mobileSecondaryGroups.length > 0 ? (
+                <div class="apps-compact-block">
+                  <p class="apps-compact-heading">
+                    {sec.desktopGroups.length > 0
+                      ? t.appDownloads.desktopInstallers
+                      : t.appDownloads.otherPlatforms}
+                  </p>
+                  <ul class="apps-compact-list">
+                    {sec.mobileSecondaryGroups.map((grp) => {
+                      const file = grp.files[0]!;
+                      return (
+                        <li class="apps-compact-row">
+                          <div class="apps-compact-left">
+                            <OsIcon platform={grp.platform} size={20} class="apps-compact-icon" />
+                            <div class="apps-compact-text">
+                              <span class="apps-compact-name">{platformLabel(grp.platform)}</span>
+                              <span class="apps-compact-meta">
+                                {kindLabel(file.kind)}
+                                {' '}
+                                {sep}
+                                {' '}
+                                {formatDownloadSize(file.size, locale)}
+                              </span>
+                            </div>
+                          </div>
+                          <a href={file.url} download class="apps-compact-dl">
+                            {t.appDownloads.download}
+                          </a>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ) : null}
+            </div>
+          </section>
+        );
+      })}
     </div>
-  </section>
+  </div>
+
+  <script>
+    function detectClientOs(userAgent: string): string | null {
+      const ua = userAgent.toLowerCase();
+      if (!ua) return null;
+      if (/\bandroid\b/.test(ua)) return 'android';
+      if (/\biphone\b|\bipod\b/.test(ua)) return 'ios';
+      if (/\bipad\b/.test(ua)) return 'ipados';
+      if (/macintosh|mac os x/.test(ua)) return 'macos';
+      if (/windows nt|win32|win64/.test(ua)) return 'windows';
+      if (/\blinux\b|\bx11\b/.test(ua)) return 'linux';
+      return null;
+    }
+
+    function activatePlatform(section: Element, platform: string) {
+      const panels = section.querySelectorAll<HTMLElement>('[data-spotlight-platform]');
+      let matched = false;
+      panels.forEach((panel) => {
+        if (panel.dataset.spotlightPlatform === platform) matched = true;
+      });
+      if (!matched) return;
+      panels.forEach((panel) => {
+        panel.hidden = panel.dataset.spotlightPlatform !== platform;
+      });
+      section.querySelectorAll<HTMLButtonElement>('[data-os-tab]').forEach((btn) => {
+        btn.hidden = btn.dataset.osTab === platform;
+      });
+    }
+
+    const page = document.querySelector<HTMLElement>('[data-testid="apps-download-page"]');
+    if (page) {
+      const ssrOs = page.dataset.ssrOs || null;
+      const clientOs = detectClientOs(navigator.userAgent);
+      if (clientOs && clientOs !== ssrOs) {
+        page.querySelectorAll('[data-app-section]').forEach((sec) => {
+          activatePlatform(sec, clientOs);
+        });
+      }
+      page.querySelectorAll<HTMLButtonElement>('[data-os-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const sec = btn.closest('[data-app-section]');
+          const target = btn.dataset.osTab;
+          if (sec && target) activatePlatform(sec, target);
+        });
+      });
+    }
+  </script>
 </BaseLayout>
