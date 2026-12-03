@@ -282,6 +282,8 @@ export const en = {
     moreOptions: 'More options',
     downloadForPrefix: 'Download for',
     download: 'Download',
+    copyAction: 'Copy',
+    copiedLabel: 'Copied',
     versionLabel: 'Version',
     releasedLabel: 'Released',
     sizeLabel: 'Size',
