@@ -478,6 +478,8 @@ a:hover {
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
+  /* cards snap to the column's edge, not the scroller's (its padding is the ring's room) */
+  scroll-padding-inline: 0.375rem;
   scrollbar-width: thin;
   list-style: none;
 }
