@@ -9,6 +9,8 @@ import { defineConfig, devices } from '@playwright/test';
 const PORT = process.env.WWW_PORT || '4321';
 const WWW_URL = (process.env.WWW_URL || `http://localhost:${PORT}`).replace(/\/+$/, '');
 const local = !process.env.WWW_URL;
+// Release and QA already built the Worker being tested.
+const build = process.env.E2E_PREBUILT === '1' ? '' : 'npm run build && ';
 /** The stub CMS's port (STUB_CMS_PORT) when another checkout's stub already holds 8585. */
 const STUB = `http://localhost:${process.env.STUB_CMS_PORT || '8585'}`;
 /**
@@ -20,7 +22,12 @@ const OFF = process.env.E2E_FEATURES_OFF === '1';
 
 export default defineConfig({
   testDir: './e2e',
-  ...(OFF ? { testMatch: 'off-features.spec.ts' } : { testIgnore: 'off-features.spec.ts' }),
+  ...(OFF
+    ? { testMatch: 'off-features.spec.ts' }
+    : {
+        // The exact installers in apps-downloads.spec.ts come from stub-cms.ts.
+        testIgnore: local ? ['off-features.spec.ts'] : ['off-features.spec.ts', 'apps-downloads.spec.ts'],
+      }),
   timeout: 60_000,
   expect: { timeout: 10_000 },
   fullyParallel: true,
@@ -41,7 +48,7 @@ export default defineConfig({
   webServer: local
     ? [
         {
-          command: `npm run build && node --experimental-strip-types --no-warnings e2e/seed-feed.ts && npm run preview${OFF ? ' -- --var SESSION_SECRET:off' : ''}`,
+          command: `${build}node --experimental-strip-types --no-warnings e2e/seed-feed.ts && npm run preview${OFF ? ' -- --var SESSION_SECRET:off' : ''}`,
           // The videos API through the stub CMS, which answers /api/sites/by-channel (scholar sites) and proxies the rest to QA
           env: { VIDEOS_API_URL: STUB, CMS_PUBLIC_URL: STUB, ADMIN_API_URL: STUB },
           url: `${WWW_URL}/healthz`,

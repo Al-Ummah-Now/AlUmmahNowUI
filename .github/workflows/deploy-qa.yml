@@ -75,6 +75,12 @@ jobs:
         with:
           runner: npx
           browsers: chromium webkit
+      - name: E2E for Apps downloads with catalogue fixtures
+        if: inputs.e2e
+        env:
+          E2E_PREBUILT: '1'
+        run: npx playwright test e2e/apps-downloads.spec.ts --reporter=list --output=e2e-artifacts/apps-downloads
+
       - name: E2E against QA
         if: inputs.e2e
         env:
