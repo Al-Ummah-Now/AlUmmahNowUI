@@ -4,20 +4,14 @@
  */
 import { readFileSync } from 'node:fs';
 import { THEME_IDS, type ThemeId } from '../../../packages/render/src/themes/site-themes.generated.ts';
-import { WWW_URL } from './env';
+import { ADMIN_API_URL, WWW_URL } from './env';
 
 export { THEME_IDS, type ThemeId };
 export const SCHEMES = ['light', 'dark'] as const;
 export type Scheme = (typeof SCHEMES)[number];
 
-const LOCAL = !process.env.WWW_URL;
 /** Production ignores ?theme= previews. */
 export const IS_PRODUCTION = /^https:\/\/www\.alummahnow\.net$/.test(WWW_URL);
-
-/** The videos admin API of the site under test: www.<env>.alummahnow.net → admin.api.<env>.alummahnow.net. */
-export const ADMIN_API_URL = (
-  process.env.E2E_ADMIN_API_URL || (LOCAL ? `http://localhost:${process.env.STUB_CMS_PORT || '8585'}` : WWW_URL.replace('://www.', '://admin.api.'))
-).replace(/\/+$/, '');
 
 /** The theme the admin chose for this environment (local: e2e/stub-cms.ts). */
 export async function configuredTheme(): Promise<string> {
