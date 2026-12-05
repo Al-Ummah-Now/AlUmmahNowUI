@@ -1,7 +1,7 @@
 /** The three sites environments: one source of truth for the config check, secrets check and smoke. */
 export type EnvName = 'production' | 'stage' | 'qa';
 
-export const ZONE_ID = 'c3cbc1b54070d957cdcef91444b746a9';
+export const ZONE_ID = 'bf6f04be29651e2d846448a392dc3bd7';
 
 export interface SitesEnvironment {
   env: EnvName;
@@ -44,7 +44,7 @@ export const ENVIRONMENTS: Record<EnvName, SitesEnvironment> = {
     routes: ['*.alummahnow.org/*', 'alummahnow.org/*', '*/*'],
     smokeHost: 'sites.alummahnow.org',
     vars: vars('', PROD_STAGE_CLIENT, 'production'),
-    kvId: 'bb7463036880446abdc652a56f0b6509',
+    kvId: 'a741f3844e344bf1b7bb6409bbba01f6',
   },
   stage: {
     env: 'stage',
@@ -54,7 +54,7 @@ export const ENVIRONMENTS: Record<EnvName, SitesEnvironment> = {
     routes: ['*.stage.alummahnow.org/*', '*.stage-sites.alummahnow.com/*'],
     smokeHost: 'sites.stage.alummahnow.org',
     vars: vars('stage.', PROD_STAGE_CLIENT, 'stage'),
-    kvId: '9a4d7ee84d43427dad2e73e5904a21c7',
+    kvId: '3e3f5d1124504cc3bdcb3ceadb49a1aa',
   },
   qa: {
     env: 'qa',
@@ -64,7 +64,7 @@ export const ENVIRONMENTS: Record<EnvName, SitesEnvironment> = {
     routes: ['*.qa.alummahnow.org/*', '*.qa-sites.alummahnow.com/*'],
     smokeHost: 'sites.qa.alummahnow.org',
     vars: vars('qa.', QA_CLIENT, 'qa'),
-    kvId: '2784164e06164e99bb5e837733dd38a2',
+    kvId: '374b8c1e3686412bb1253c38643ed3ca',
   },
 };
 
