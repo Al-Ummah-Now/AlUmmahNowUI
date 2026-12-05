@@ -16,7 +16,7 @@
  * permission or --apply could not finish.
  */
 
-export const ZONE_ID = 'c3cbc1b54070d957cdcef91444b746a9';
+export const ZONE_ID = 'bf6f04be29651e2d846448a392dc3bd7';
 export const ZONE = 'alummahnow.org';
 const API = 'https://api.cloudflare.com/client/v4';
 

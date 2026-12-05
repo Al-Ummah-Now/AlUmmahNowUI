@@ -43,7 +43,7 @@ describe('wrangler config check', () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- mutating a parsed config fixture
     const bad = structuredClone(real) as Record<string, any>;
     bad.env.qa.secrets_store_secrets = [{ ...bad.env.qa.secrets_store_secrets[0], secret_name: 'internal-api-key' }];
-    bad.env.stage.secrets_store_secrets = [...bad.env.stage.secrets_store_secrets, { binding: 'OTHER', store_id: 'f8eddc9944d041919ed8dc7d08d32308', secret_name: 'google-oauth-client-secret-stage' }];
+    bad.env.stage.secrets_store_secrets = [...bad.env.stage.secrets_store_secrets, { binding: 'OTHER', store_id: '985716794e4f441c9fea0474e9601aa1', secret_name: 'google-oauth-client-secret-stage' }];
     delete bad.secrets_store_secrets;
     bad.vars.INTERNAL_API_KEY = 'x';
     const errors = checkWranglerConfig(bad).join('\n');
@@ -58,7 +58,7 @@ describe('wrangler config check', () => {
     bad.env.qa.kv_namespaces = bad.env.qa.kv_namespaces.filter((k: { binding: string }) => k.binding !== 'FEED');
     bad.env.stage.kv_namespaces = bad.env.stage.kv_namespaces.map((k: { binding: string; id: string }) => (k.binding === 'FEED' ? { ...k, id: ENVIRONMENTS.stage.kvId } : k));
     const errors = checkWranglerConfig(bad).join('\n');
-    expect(errors).toMatch(/qa: KV FEED must be 6e459b34fb954cf4a199cfef57036a8c/);
+    expect(errors).toMatch(/qa: KV FEED must be 2b41c86724294b48b754f339515c1f14/);
     expect(errors).toMatch(/stage: KV FEED must not share the CONTENT_SNAPSHOT namespace/);
   });
   it('parses JSONC with comments, URLs in strings and trailing commas', () => {

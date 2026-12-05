@@ -19,7 +19,7 @@ describe('sites zone setup', () => {
     const f = fake();
     const caps = await checkToken(f.call);
     expect(caps.every((c) => c.ok)).toBe(true);
-    expect(f.calls).toContain('DELETE /zones/c3cbc1b54070d957cdcef91444b746a9/dns_records/rec1');
+    expect(f.calls).toContain('DELETE /zones/bf6f04be29651e2d846448a392dc3bd7/dns_records/rec1');
   });
 
   it('check: names exactly what is missing', async () => {
@@ -36,7 +36,7 @@ describe('sites zone setup', () => {
     expect(ok).toBe(true);
     expect(lines[0]).toBe('DNS AAAA *.alummahnow.org: already there');
     expect(f.calls.filter((c) => c.startsWith('POST') && c.endsWith('/dns_records'))).toHaveLength(RECORDS.length - 1);
-    expect(f.calls).toContain('PUT /zones/c3cbc1b54070d957cdcef91444b746a9/custom_hostnames/fallback_origin');
+    expect(f.calls).toContain('PUT /zones/bf6f04be29651e2d846448a392dc3bd7/custom_hostnames/fallback_origin');
   });
 });
 
@@ -74,7 +74,7 @@ describe('own-domain smoke', () => {
     expect(lines.some((l) => l.startsWith('Records the owner adds: CNAME <host> (traffic), TXT _cf-custom-hostname.h (ownership), TXT _acme-challenge.h (certificate)'))).toBe(true);
     expect(f.calls.filter((c) => c.startsWith('POST') && c.endsWith('/dns_records'))).toHaveLength(3);
     expect(f.calls.filter((c) => c.startsWith('DELETE'))).toHaveLength(5);
-    expect(f.calls.at(-1)).toBe('DELETE /zones/c3cbc1b54070d957cdcef91444b746a9/custom_hostnames/ch1');
+    expect(f.calls.at(-1)).toBe('DELETE /zones/bf6f04be29651e2d846448a392dc3bd7/custom_hostnames/ch1');
   });
 
   it('fails when the site answers from another env, and still cleans up', async () => {
@@ -90,7 +90,7 @@ describe('own-domain smoke', () => {
     const { ok, lines } = await ownDomainSmoke(f.call, 'stage', 'example.com', deps());
     expect(ok).toBe(false);
     expect(lines.some((l) => l.includes('needs Zone → DNS: Edit on example.com'))).toBe(true);
-    expect(f.calls).toContain('DELETE /zones/c3cbc1b54070d957cdcef91444b746a9/custom_hostnames/ch1');
+    expect(f.calls).toContain('DELETE /zones/bf6f04be29651e2d846448a392dc3bd7/custom_hostnames/ch1');
   });
 
   it('gives up when validation never finishes', async () => {
