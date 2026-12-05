@@ -1,5 +1,5 @@
 // The scholar sites Worker (wiki AUN-SCHOLAR-SITES, SS3/SS9). Top level = production; env.qa and env.stage below.
-// Every white-label site is served here, on the alummahnow.org zone (zone id c3cbc1b54070d957cdcef91444b746a9):
+// Every white-label site is served here, on the alummahnow.org zone (zone id bf6f04be29651e2d846448a392dc3bd7):
 //   production  <slug>.alummahnow.org        route *.alummahnow.org/*  (+ */* for own domains via Cloudflare for SaaS,
 //                                                                       fallback origin sites.alummahnow.org)
 //   stage       <slug>.stage.alummahnow.org  route *.stage.alummahnow.org/*
@@ -29,12 +29,12 @@
   "version_metadata": { "binding": "CF_VERSION_METADATA" },
   "routes": [
     // More specific routes (the qa/stage wildcards) win over these on the same zone
-    { "pattern": "*.alummahnow.org/*", "zone_id": "c3cbc1b54070d957cdcef91444b746a9" },
+    { "pattern": "*.alummahnow.org/*", "zone_id": "bf6f04be29651e2d846448a392dc3bd7" },
     // The apex: 301 to www.alummahnow.net (src/worker.ts)
-    { "pattern": "alummahnow.org/*", "zone_id": "c3cbc1b54070d957cdcef91444b746a9" },
+    { "pattern": "alummahnow.org/*", "zone_id": "bf6f04be29651e2d846448a392dc3bd7" },
     // Own domains (Cloudflare for SaaS custom hostnames); the more specific routes above and the
     // QA/stage test-domain routes win over it (docs/DOMAINS.md §3)
-    { "pattern": "*/*", "zone_id": "c3cbc1b54070d957cdcef91444b746a9" }
+    { "pattern": "*/*", "zone_id": "bf6f04be29651e2d846448a392dc3bd7" }
   ],
   "vars": {
     "APP_ENV": "production",
@@ -47,7 +47,7 @@
   },
   // CONTENT_SNAPSHOT: www's existing KV, shared (key prefix site-config:): the last good config of each host, so an
   // api-videos outage still renders every site in its own theme (never the platform's).
-  "kv_namespaces": [{ "binding": "APP_CONFIG", "id": "47795bc1c41f4ab18807ed4630e10607" }, { "binding": "CONTENT_SNAPSHOT", "id": "bb7463036880446abdc652a56f0b6509" }],
+  "kv_namespaces": [{ "binding": "APP_CONFIG", "id": "b9e26416f1674359900df373afeda45a" }, { "binding": "CONTENT_SNAPSHOT", "id": "a741f3844e344bf1b7bb6409bbba01f6" }],
   "env": {
     "qa": {
       // Workers Logs bill per line: every invocation kept, no automatic per-request log line
@@ -56,9 +56,9 @@
       "workers_dev": false,
       "preview_urls": false,
       "routes": [
-        { "pattern": "*.qa.alummahnow.org/*", "zone_id": "c3cbc1b54070d957cdcef91444b746a9" },
+        { "pattern": "*.qa.alummahnow.org/*", "zone_id": "bf6f04be29651e2d846448a392dc3bd7" },
         // QA test own domains (custom hostnames under qa-sites.alummahnow.com)
-        { "pattern": "*.qa-sites.alummahnow.com/*", "zone_id": "c3cbc1b54070d957cdcef91444b746a9" }
+        { "pattern": "*.qa-sites.alummahnow.com/*", "zone_id": "bf6f04be29651e2d846448a392dc3bd7" }
       ],
       "vars": {
         "APP_ENV": "qa",
@@ -69,7 +69,7 @@
         "WWW_URL": "https://www.qa.alummahnow.net",
         "PROFILE_URL": "https://profile.auth.qa.alummahnow.net"
       },
-      "kv_namespaces": [{ "binding": "APP_CONFIG", "id": "e6d4ea29c0414fc4aecaf67d6da215d5" }, { "binding": "CONTENT_SNAPSHOT", "id": "2784164e06164e99bb5e837733dd38a2" }],
+      "kv_namespaces": [{ "binding": "APP_CONFIG", "id": "9bed83e154874d68a20edf4b36ac6fdf" }, { "binding": "CONTENT_SNAPSHOT", "id": "374b8c1e3686412bb1253c38643ed3ca" }],
       "version_metadata": { "binding": "CF_VERSION_METADATA" }
     },
     "stage": {
@@ -78,9 +78,9 @@
       "workers_dev": false,
       "preview_urls": false,
       "routes": [
-        { "pattern": "*.stage.alummahnow.org/*", "zone_id": "c3cbc1b54070d957cdcef91444b746a9" },
+        { "pattern": "*.stage.alummahnow.org/*", "zone_id": "bf6f04be29651e2d846448a392dc3bd7" },
         // stage test own domains (custom hostnames under stage-sites.alummahnow.com)
-        { "pattern": "*.stage-sites.alummahnow.com/*", "zone_id": "c3cbc1b54070d957cdcef91444b746a9" }
+        { "pattern": "*.stage-sites.alummahnow.com/*", "zone_id": "bf6f04be29651e2d846448a392dc3bd7" }
       ],
       "vars": {
         "APP_ENV": "stage",
@@ -91,7 +91,7 @@
         "WWW_URL": "https://www.stage.alummahnow.net",
         "PROFILE_URL": "https://profile.auth.stage.alummahnow.net"
       },
-      "kv_namespaces": [{ "binding": "APP_CONFIG", "id": "d8ffc8e11e3f418c8745a899745a8245" }, { "binding": "CONTENT_SNAPSHOT", "id": "9a4d7ee84d43427dad2e73e5904a21c7" }],
+      "kv_namespaces": [{ "binding": "APP_CONFIG", "id": "20ccb829d4b940b5a71f10cc1e16f30d" }, { "binding": "CONTENT_SNAPSHOT", "id": "3e3f5d1124504cc3bdcb3ceadb49a1aa" }],
       "version_metadata": { "binding": "CF_VERSION_METADATA" }
     }
   }

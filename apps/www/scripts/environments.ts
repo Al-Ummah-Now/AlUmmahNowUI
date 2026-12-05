@@ -40,8 +40,8 @@ export const ENVIRONMENTS: Record<EnvName, WwwEnvironment> = {
     apex: 'https://alummahnow.net',
     vars: vars('', PROD_STAGE_CLIENT, 'production'),
     cmsService: 'al-ummah-now-cms',
-    kvId: 'bb7463036880446abdc652a56f0b6509',
-    feedKvId: '5f27cddf86c84bbdbb59445ad867253c',
+    kvId: 'a741f3844e344bf1b7bb6409bbba01f6',
+    feedKvId: 'b673af6c02b542d0b2e0fa1b1bca9b7c',
   },
   stage: {
     env: 'stage',
@@ -51,8 +51,8 @@ export const ENVIRONMENTS: Record<EnvName, WwwEnvironment> = {
     apex: 'https://stage.alummahnow.net',
     vars: vars('stage.', PROD_STAGE_CLIENT, 'stage'),
     cmsService: 'al-ummah-now-cms-stage',
-    kvId: '9a4d7ee84d43427dad2e73e5904a21c7',
-    feedKvId: '33ddf8bb7eae439c91fcc4af22797f42',
+    kvId: '3e3f5d1124504cc3bdcb3ceadb49a1aa',
+    feedKvId: '46b0a44323294087aac39954b3e36b47',
   },
   qa: {
     env: 'qa',
@@ -62,8 +62,8 @@ export const ENVIRONMENTS: Record<EnvName, WwwEnvironment> = {
     apex: 'https://qa.alummahnow.net',
     vars: vars('qa.', QA_CLIENT, 'qa'),
     cmsService: 'al-ummah-now-cms-qa',
-    kvId: '2784164e06164e99bb5e837733dd38a2',
-    feedKvId: '6e459b34fb954cf4a199cfef57036a8c',
+    kvId: '374b8c1e3686412bb1253c38643ed3ca',
+    feedKvId: '2b41c86724294b48b754f339515c1f14',
   },
 };
 

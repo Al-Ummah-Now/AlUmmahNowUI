@@ -25,7 +25,7 @@ interface Block {
 }
 
 /** The account's Secrets Store (AlUmmahNow scripts/release/ensure-resources.ts SECRETS_STORE_ID). */
-export const SECRETS_STORE_ID = 'f8eddc9944d041919ed8dc7d08d32308';
+export const SECRETS_STORE_ID = '985716794e4f441c9fea0474e9601aa1';
 /**
  * The only Secrets Store secret www reads, per env: the videos admin API's internal key (the same
  * secret admin-api binds), for the newsletter (src/lib/newsletter.ts). Least privilege: one binding,

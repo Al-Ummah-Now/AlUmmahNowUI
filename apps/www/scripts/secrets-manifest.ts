@@ -30,7 +30,7 @@ export const SECRETS_MANIFEST: WorkerSecrets[] = (Object.keys(ENVIRONMENTS) as E
 /** GitHub Actions secrets the workflows reference. */
 export const GITHUB_SECRETS: RequiredSecret[] = [
   { name: 'CLOUDFLARE_API_TOKEN', purpose: 'deploys, version uploads, rollbacks, secrets check (Workers Scripts edit)' },
-  { name: 'CLOUDFLARE_ACCOUNT_ID', purpose: 'Al Ummah Now account (0e4b6e7f9faf280c3c9bf95995edc64f)' },
+  { name: 'CLOUDFLARE_ACCOUNT_ID', purpose: 'Al Ummah Now account (a07e4399d69a72b0953f1c71eee97359)' },
   { name: 'QA_SEED_PASSWORD', purpose: 'optional QA E2E sign-in (qa-admin / qa-viewer)' },
   { name: 'STAGE_SEED_PASSWORD', purpose: 'optional stage E2E sign-in' },
 ];
