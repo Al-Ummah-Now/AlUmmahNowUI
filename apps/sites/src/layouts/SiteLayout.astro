@@ -4,7 +4,8 @@ import Header from '../components/SiteHeader.astro';
 import Footer from '../components/SiteFooter.astro';
 import { dir } from '../../../../packages/render/src/locale';
 import { MODE_SCRIPT } from '../lib/theme-mode';
-import { renderTheme, THEME_CHROME } from '../lib/theme';
+import { THEME_CHROME } from '../lib/theme';
+import { ACCENT_ATTR, siteDesign } from '../lib/channel-design';
 import { hreflangLinks, jsonLdText, siteJsonLd, siteName } from '../lib/seo';
 import type { PageContext } from '../lib/context';
 import { channelCardUrl, SHARE_CARD, shareCardUrl } from '../../../../packages/render/src/share-card';
@@ -38,8 +39,15 @@ const desc = (description || site.site.seo?.description?.[locale] || site.channe
 const VERIFY = /^[A-Za-z0-9_-]{8,100}$/;
 const google = site.site.seo?.googleVerification && VERIFY.test(site.site.seo.googleVerification) ? site.site.seo.googleVerification : null;
 const bing = site.site.seo?.bingVerification && VERIFY.test(site.site.seo.bingVerification) ? site.site.seo.bingVerification : null;
-const theme = renderTheme(site.site.themeRef).id;
+// The channel's design prevails over the site's own theme (lib/channel-design.ts)
+const look = siteDesign(site);
+const theme = look.themeId;
 const chrome = THEME_CHROME[theme];
+const htmlAttrs = {
+  ...(look.forcedMode ? { 'data-mode': look.forcedMode, 'data-mode-lock': '' } : {}),
+  ...(look.accentHref ? { [ACCENT_ATTR]: '' } : {}),
+  ...(look.font ? { 'data-channel-font': look.font } : {}),
+};
 // Never indexed: test environments, previews, sites still in setup
 const robots = noindex || !cfg.isProduction || site.preview || site.site.status !== 'live' ? 'noindex, nofollow' : 'index, follow';
 // Always a 1200x630 card (large link previews): the page's picture, else the site's logo or the
@@ -49,7 +57,7 @@ const favicon = safeBrandImageUrl(site.site.faviconUrl || site.site.logoUrl || s
 const ld = [...siteJsonLd(site, locale, ctx.channelHref, scheme), ...jsonLd];
 ---
 <!doctype html>
-<html lang={locale} dir={dir(locale)} data-theme={theme} data-site={site.site.slug}>
+<html lang={locale} dir={dir(locale)} data-theme={theme} data-site={site.site.slug} {...htmlAttrs}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -76,10 +84,17 @@ const ld = [...siteJsonLd(site, locale, ctx.channelHref, scheme), ...jsonLd];
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={desc} />
     <meta name="twitter:image" content={image} />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content={look.forcedMode ?? 'light dark'} />
     <script is:inline set:html={MODE_SCRIPT} />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content={chrome.light} />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content={chrome.dark} />
+    {look.forcedMode ? (
+      <meta name="theme-color" content={chrome[look.forcedMode]} />
+    ) : (
+      <>
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content={chrome.light} />
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content={chrome.dark} />
+      </>
+    )}
+    {look.accentHref && <link rel="stylesheet" href={look.accentHref} data-testid="channel-design-css" />}
     {favicon && <link rel="icon" href={favicon} />}
     {favicon && <link rel="apple-touch-icon" href={favicon} />}
     {locale === 'ar' && <link rel="preload" href="/fonts/noto-naskh-arabic-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin />}

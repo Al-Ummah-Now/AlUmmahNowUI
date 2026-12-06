@@ -1,4 +1,6 @@
 /** The fixture sites, videos and posts the stub serves (e2e/stub-api.ts) and the specs check. */
+import { DESIGN_FAWANEES, DESIGN_NAHAS, DESIGN_ZUJAJ } from './stub-design.ts';
+
 export const STUB_PORT = Number(process.env.SITES_STUB_PORT || 8686);
 export const SITES_PORT = Number(process.env.SITES_PORT || 4322);
 export const CHANNEL_ID = 'ch_scholar_e2e';
@@ -10,6 +12,10 @@ export const HOSTS = {
   old: 'old-name.sites.localhost',
   setup: 'not-yet.sites.localhost',
   suspended: 'paused.sites.localhost',
+  /** The channel's design prevails (lib/channel-design.ts): both modes, dark only, light only */
+  designed: 'designed.sites.localhost',
+  darkOnly: 'dark-only.sites.localhost',
+  lightOnly: 'light-only.sites.localhost',
 };
 
 /**
@@ -79,6 +85,11 @@ export function stubSites(): Record<string, StubEntry | undefined> {
     [HOSTS.setup]: undefined,
     // suspended by an admin: visitors go to the channel, like a revoked site
     [HOSTS.suspended]: site(HOSTS.suspended, { status: 'suspended' }),
+    // The channel's design over the site's own theme (nahas): Fawanees with a green accent and Kufi
+    [HOSTS.designed]: { ...site(HOSTS.designed, {}), channelDesign: DESIGN_FAWANEES },
+    // Dark only, with a long name and handle
+    [HOSTS.darkOnly]: { ...site(HOSTS.darkOnly, { themeRef: 'lantern@1.0.0', name: LONG_NAME }), channel: { ...channel, handle: 'sheikh-mustafa-elbadry-institute-quran' }, channelDesign: DESIGN_NAHAS },
+    [HOSTS.lightOnly]: { ...site(HOSTS.lightOnly, {}), channelDesign: DESIGN_ZUJAJ },
   };
 }
 
