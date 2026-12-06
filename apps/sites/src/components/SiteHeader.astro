@@ -15,6 +15,7 @@ import type { PageContext } from '../lib/context';
 import type { SiteNavItem } from '../lib/site-types';
 import { libraryUrl } from '../../../../packages/render/src/embeds';
 import { envBadgeHtml, langButtonHtml, menuButtonHtml, signInHtml } from '../../../../packages/render/src/nav/header.js';
+import { siteDesign } from '../lib/channel-design';
 import { modeIconSvg, modeToggleLabel } from '../../../../packages/render/src/nav/mode-toggle.js';
 import { siteBrandHtml } from '../../../../packages/render/src/site-brand';
 import { safeBrandImageUrl, safeHttpsUrl } from '../../../../packages/render/src/urls';
@@ -48,6 +49,8 @@ const switchHref = site.site.locales.includes(other) ? alternates[other] ?? `/${
 const returnTo = Astro.url.pathname + Astro.url.search;
 const wwwHref = `${cfg.wwwUrl}/${locale}/`;
 const videosHref = libraryUrl(cfg.videosWebUrl, locale);
+// A channel design with one mode locks it: no toggle (lib/channel-design.ts)
+const modeLocked = siteDesign(site).forcedMode !== null;
 const toDark = modeToggleLabel(locale, false);
 const toLight = modeToggleLabel(locale, true);
 const icon = (id: string) => `<img class="aun-app-icon" data-app="${id}" src="/aun-nav/icons/${id}.webp" width="32" height="32" alt="" loading="lazy" decoding="async">`;
@@ -71,10 +74,12 @@ const icon = (id: string) => `<img class="aun-app-icon" data-app="${id}" src="/a
     <div class="aun-header-tools">
       {switchHref && <Fragment set:html={langButtonHtml({ lang: locale, href: switchHref })} />}
       {/* Light / Dark: nav/header.js modeButtonHtml's button with both icons (CSS shows the mode on screen) */}
-      <button type="button" class="aun-icon-btn aun-mode" id="mode-toggle" data-testid="theme-toggle" data-mode-toggle data-label-light={toLight} data-label-dark={toDark} aria-label={toDark} title={toDark}>
-        <Fragment set:html={modeIconSvg('moon', 'mode-moon')} />
-        <Fragment set:html={modeIconSvg('sun', 'mode-sun')} />
-      </button>
+      {!modeLocked && (
+        <button type="button" class="aun-icon-btn aun-mode" id="mode-toggle" data-testid="theme-toggle" data-mode-toggle data-label-light={toLight} data-label-dark={toDark} aria-label={toDark} title={toDark}>
+          <Fragment set:html={modeIconSvg('moon', 'mode-moon')} />
+          <Fragment set:html={modeIconSvg('sun', 'mode-sun')} />
+        </button>
+      )}
       {/* Sign-in not configured (no valid SESSION_SECRET): no Sign in and no account menu (cfg.signIn) */}
       {cfg.signIn && (
         <>

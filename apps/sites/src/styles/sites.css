@@ -40,6 +40,17 @@
   --font-ar: 'Noto Naskh Arabic', 'Geeza Pro', 'Segoe UI', Tahoma, sans-serif;
 }
 
+/* A channel design's font (lib/channel-design.ts; AlUmmahNow CHANNEL_DESIGN_FONTS) for the page's
+   text; the header keeps the platform's. The faces are the header's (aun-nav-fonts, /aun-nav/fonts). */
+html[data-channel-font='kufi'] {
+  --font: Inter, 'Noto Kufi Arabic', system-ui, sans-serif;
+  --font-ar: 'Noto Kufi Arabic', Inter, system-ui, sans-serif;
+}
+html[data-channel-font='naskh'] {
+  --font: 'Source Serif 4', Amiri, Georgia, serif;
+  --font-ar: Amiri, 'Source Serif 4', serif;
+}
+
 html[data-theme] {
   color-scheme: light;
   --bg: var(--fanous-color-background);

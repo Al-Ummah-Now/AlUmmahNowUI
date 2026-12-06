@@ -90,4 +90,29 @@ export interface PublicSite {
     configVersion: number;
   };
   channel: PublicSiteChannel;
+  /**
+   * The channel's published design while the owner's tier includes it (AlUmmahNow #2371; wiki
+   * AUN-CHANNEL-DESIGN §10). It prevails over the site's own theme. Absent before #2371.
+   */
+  channelDesign?: SiteChannelDesign | null;
+}
+
+type ByMode<T> = Partial<Record<'light' | 'dark', T>>;
+
+/** The part of AlUmmahNow's PublishedChannelDesign a site uses (@al-ummah/shared-types channel-design.ts). */
+export interface SiteChannelDesign {
+  design: {
+    version: number;
+    /** '<themeId>@<version>'; null = the site's own theme */
+    themeRef: string | null;
+    modes: 'both' | 'light' | 'dark';
+    accent: string | null;
+    font: 'theme' | 'kufi' | 'naskh';
+    /** The theme the colours were checked against: they show only on that theme */
+    derivedFor: string;
+    vars: ByMode<Record<string, string>>;
+    varsMore: ByMode<Record<string, string>>;
+  };
+  /** An installed theme's stylesheet; sites render built-in themes only */
+  themeCss: string | null;
 }

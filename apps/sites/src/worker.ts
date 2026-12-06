@@ -7,7 +7,7 @@ import { writeFreezeResponse } from '../../../packages/render/src/write-freeze';
  *      host: 301 to the primary (path and query kept). api-videos down: the host's last good config.
  *   4. suspended: a neutral "unavailable" page; `/` and unserved languages → the site's default
  *   5. the site goes to Astro in a request header; HTML edge cache keyed by URL (host included),
- *      build, config version and theme; previews and signed-in views are never cached
+ *      build, config version, theme and the channel's design; previews and signed-in views are never cached
  *   6. security headers on every response, static assets included (run_worker_first)
  * The host is only ever used as a registry key: every URL the site prints comes from the
  * registry's primaryHost, so a spoofed Host can't poison the cache.
@@ -17,7 +17,7 @@ import { cachedHtml } from '../../../packages/render/src/html-cache';
 import { config, type SitesEnv } from './lib/env';
 import { applySecurityHeaders, isCacheableRequest, isCacheableResponse, localeRedirect, pathRedirect, RENDER_STATE_HEADER, siteCacheKey, suspendedRedirect, zoneRedirect } from './lib/edge';
 import { isPreviewToken, lookupSite, normalizeHost, withSiteHeader } from './lib/site';
-import { renderTheme } from './lib/theme';
+import { designStylesheet, DESIGN_CSS_PATH, siteDesign } from './lib/channel-design';
 import { strings } from './lib/i18n';
 import { escapeHtml } from '../../../packages/render/src/html';
 import { withStreetVariant } from '../../../packages/render/src/street-variant';
@@ -76,12 +76,14 @@ export default {
     const isPreview = site.preview;
     // Suspended by an admin: like a revoked site, visitors go to the channel (lib/edge.ts suspendedRedirect)
     if (site.site.status === 'suspended') return secure(suspendedRedirect(site, cfg) ?? bare(404, 'Not found'), false, true);
+    // The channel design's colours (lib/channel-design.ts): a stylesheet, as the CSP allows no inline styles
+    if (url.pathname === DESIGN_CSS_PATH) return secure(designStylesheet(site, url.searchParams.get('v')), isPreview, true);
     const redirected = pathRedirect(url, site);
     if (redirected) return secure(redirected, isPreview, isPreview);
     const moved = localeRedirect(url, site);
     if (moved) return secure(moved, isPreview, isPreview);
 
-    const theme = renderTheme(site.site.themeRef);
+    const theme = siteDesign(site);
     const forAstro = withSiteHeader(request, site);
     const render = async () => {
       const res = (await handle(forAstro as never, env as never, ctx as never)) as unknown as Response;

@@ -11,6 +11,7 @@ import { safeRelativeOrHttpsUrl } from '../../../../packages/render/src/urls';
 import { HOST_SUFFIX, type Config } from './env';
 import type { PublicSite } from './site-types';
 import { MODE_SCRIPT_HASH } from './theme-mode';
+import { siteDesign } from './channel-design';
 
 /**
  * The zone's own names (§4.0): alummahnow.org, www. and the SaaS fallback origin `sites.` are not
@@ -121,9 +122,9 @@ export function isCacheableResponse(response: Response): boolean {
   return type.includes('text/html') || type.includes('xml') || type.includes('text/plain');
 }
 
-/** The URL (with its host) + build + the site's config version and theme (§5.2 step 4). */
+/** The URL (with its host) + build + the site's config version, theme and channel design (§5.2 step 4). */
 export function siteCacheKey(url: string, version: string, site: PublicSite): string {
-  return cacheKeyUrl(url, { __v: version, __c: String(site.site.configVersion), __t: site.site.themeRef });
+  return cacheKeyUrl(url, { __v: version, __c: String(site.site.configVersion), __t: site.site.themeRef, __d: siteDesign(site).cacheTag });
 }
 
 /**
