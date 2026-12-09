@@ -13,15 +13,15 @@
  */
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from 'jose';
 import { b64url } from '../../../../packages/render/src/session';
+import { RECHECK_SEC, needsRecheck as needsSessionRecheck, refreshWithAuth } from '../../../../packages/render/src/session-recheck';
 import type { SessionProfile } from '../../../../packages/render/src/profile-name';
 import type { Config } from './env';
 
+export { RECHECK_SEC };
 export const SESSION_COOKIE = '__Host-aun_site';
 export const LOGIN_COOKIE = '__Host-aun_site_login';
 export const SESSION_TTL_SEC = 8 * 60 * 60;
 export const LOGIN_TTL_SEC = 10 * 60;
-/** How often a site session is checked against auth (sign-out elsewhere ends it within this). */
-export const RECHECK_SEC = 5 * 60;
 /** Readable by scripts, not a secret: "this browser has a session here" (header state before /auth/me). */
 export const SIGNED_IN_HINT = 'aun_site_si';
 
@@ -150,12 +150,15 @@ export function exchangeCode(cfg: Config, origin: string, code: string, verifier
   return tokenCall(cfg, new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: redirectUri(origin), client_id: cfg.clientId, code_verifier: verifier }), fetcher);
 }
 
-/** null: the refresh token was revoked (signed out elsewhere) or expired. */
-export function refreshTokens(cfg: Config, refreshToken: string, fetcher: Fetcher = fetch): Promise<TokenAnswer | null> {
-  return tokenCall(cfg, new URLSearchParams({ grant_type: 'refresh_token', refresh_token: refreshToken, client_id: cfg.clientId }), fetcher);
+/** null: the refresh token was revoked (signed out elsewhere) or expired. Throws when auth is unreachable. */
+export async function refreshTokens(cfg: Config, refreshToken: string, fetcher: Fetcher = fetch): Promise<TokenAnswer | null> {
+  const result = await refreshWithAuth(cfg, refreshToken, fetcher, 5_000);
+  if (result.status === 'unreachable') throw result.error;
+  if (result.status === 'revoked') return null;
+  return { access_token: result.accessToken, refresh_token: result.refreshToken };
 }
 
-export const needsRecheck = (session: SiteSession, nowSec = Math.floor(Date.now() / 1000)) => nowSec - session.checked >= RECHECK_SEC;
+export const needsRecheck = (session: SiteSession, nowSec = Math.floor(Date.now() / 1000)) => needsSessionRecheck(session.checked, nowSec);
 
 /** Host-only: `__Host-` names require Secure, Path=/ and no Domain (localhost allows Secure over http). */
 export function cookie(name: string, value: string, maxAge: number): string {

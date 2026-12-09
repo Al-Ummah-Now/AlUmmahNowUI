@@ -72,8 +72,9 @@ describe('Continue watching (UI#4)', () => {
     const set = res.headers.getSetCookie().find((c) => c.startsWith(`${SESSION_COOKIE}=`))!;
     expect(set).toContain('Max-Age=3600');
     expect(set).toContain('HttpOnly');
-    const s = await unseal<Session>(SECRET, readCookie(set.split(';')[0]!, SESSION_COOKIE));
+    const s = await unseal<Session>(SECRET, readCookie(set.split(';')[0]!, SESSION_COOKIE), nowSec);
     expect(s?.tok).toEqual({ access: 'acc2', accessExp: nowSec + 900, refresh: 'u1:r2' });
+    expect(s?.checked).toBe(nowSec);
     expect(s?.exp).toBe(nowSec + 3600);
   });
 

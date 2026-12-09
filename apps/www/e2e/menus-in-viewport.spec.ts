@@ -28,13 +28,15 @@ const USER = { sub: 'usr_viewport_e2e', email: 'viewport.e2e@example.com' };
 const OTHER = { sub: 'usr_viewport_other_e2e', email: 'viewport.other.e2e@example.com' };
 
 async function signIn(context: BrowserContext, page: Page) {
+  const now = Math.floor(Date.now() / 1000);
   const session: Session = {
     sub: USER.sub,
     name: 'Viewport Tester With A Rather Long Name',
     email: USER.email,
     roles: [],
-    exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SEC,
+    exp: now + SESSION_TTL_SEC,
     v: SESSION_VERSION,
+    checked: now,
   };
   const value = await seal(secret()!, session as Session & Record<string, unknown>);
   await context.addCookies([

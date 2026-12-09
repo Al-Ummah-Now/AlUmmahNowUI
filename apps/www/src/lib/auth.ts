@@ -1,19 +1,28 @@
 /**
- * Sign-in as a public OAuth client with PKCE S256 (SPEC §7). No client secret and no
- * tokens are kept: the session cookie holds only { sub, name, email, roles, exp }.
+ * Sign-in as a public OAuth client with PKCE S256 (SPEC §7). No client secret is used; the
+ * sealed, host-only `__Host-aun_www` cookie (8 h) holds { sub, name, email, roles, exp, profile,
+ * tok, checked }.
  *
- * Session lifetime: www never calls an API with the access token, so the 15-minute
- * access-token lifetime does not bound the www session; it lives SESSION_TTL_SEC. When it
- * ends while auth still has the browser signed in, the header's client probe signs in
+ * Session lifetime & re-check: `/auth/me` re-checks the session with auth `/token` every
+ * RECHECK_SEC (5 min) using the refresh token (rotated and re-sealed into the cookie). Single
+ * sign-out revokes refresh tokens at auth, so even a copied cookie ends within 5 minutes; if auth
+ * is temporarily unreachable, the user stays signed in and retries on a later request. When the
+ * 8 h session ends while auth still has the browser signed in, the header's client probe signs in
  * again silently (prompt=none), so a live auth session never shows "Sign in" on www.
  */
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from 'jose';
 import type { SessionProfile } from '../../../../packages/render/src/profile-name';
+import {
+  RECHECK_SEC,
+  needsRecheck as needsSessionRecheck,
+  refreshRequestBody,
+} from '../../../../packages/render/src/session-recheck';
 import type { Config } from './env';
 import { b64url } from './session';
 
 /** The user's own videos profile, read once at sign-in with their access token (packages/render/src/profile-name.ts). */
 export type { SessionProfile };
+export { RECHECK_SEC, refreshRequestBody };
 
 export const SESSION_COOKIE = '__Host-aun_www';
 export const LOGIN_COOKIE = '__Host-aun_www_login';
@@ -48,9 +57,13 @@ export interface Session {
   roles: string[];
   exp: number;
   v?: number;
+  /** Unix seconds of the last successful check with auth (sign-in or token refresh). */
+  checked?: number;
   profile?: SessionProfile | null;
   tok?: SessionTokens | null;
 }
+
+export const needsRecheck = (session: Pick<Session, 'checked'>, nowSec = Math.floor(Date.now() / 1000)) => needsSessionRecheck(session.checked, nowSec);
 
 export interface LoginState {
   state: string;
@@ -140,10 +153,6 @@ export function tokenRequestBody(cfg: Config, code: string, verifier: string): U
     client_id: cfg.clientId,
     code_verifier: verifier,
   });
-}
-
-export function refreshRequestBody(cfg: Config, refreshToken: string): URLSearchParams {
-  return new URLSearchParams({ grant_type: 'refresh_token', refresh_token: refreshToken, client_id: cfg.clientId });
 }
 
 /** An access token's lifetime from the token answer: `expires_in`, else the JWT's own `exp`, else 15 minutes. */

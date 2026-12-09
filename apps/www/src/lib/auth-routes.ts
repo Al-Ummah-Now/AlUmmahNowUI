@@ -15,6 +15,7 @@ import {
   cookie,
   hintCookie,
   logoutUrl,
+  needsRecheck,
   parsePrompt,
   randomToken,
   safeReturnPath,
@@ -31,9 +32,12 @@ import type { Config } from './env';
 import { fetchOwnProfile, fetchProfile, mergeProfile } from '../../../../packages/render/src/profile-name';
 import { isLocale, localeFromPath, readCookie } from './locale';
 import { isValidSecret, seal, unseal } from './session';
+import { refreshWithAuth } from '../../../../packages/render/src/session-recheck';
 import { sanitizeLogError } from '../../../../packages/render/src/urls.ts';
 
 const noStore = { 'Cache-Control': 'private, no-store' };
+/** Shorter than site.ts PROBE_TIMEOUT_MS (5 s) so an auth hang still answers /auth/me cleanly. */
+const RECHECK_TIMEOUT_MS = 2_500;
 /**
  * A silent sign-in that failed on auth's side (an auth hiccup, not "signed out"): the page's probe
  * (account-sync.ts PROBE_RETRY_COOKIE) clears its "checked" mark and asks again, at most
@@ -133,31 +137,81 @@ export async function callback(request: Request, deps: AuthDeps): Promise<Respon
     accessExp: accessExpiry(tokenJson.access_token, tokenJson.expires_in, nowSec),
     refresh: typeof tokenJson.refresh_token === 'string' && tokenJson.refresh_token ? tokenJson.refresh_token : null,
   };
-  const session = await seal(deps.secret, { ...fields, exp, v: SESSION_VERSION, profile, tok } satisfies Session);
+  const session = await seal(deps.secret, { ...fields, exp, v: SESSION_VERSION, checked: nowSec, profile, tok } satisfies Session);
   return redirect(safeReturnPath(login.returnTo, '/'), 302, {}, [clearLogin, cookie(SESSION_COOKIE, session, SESSION_TTL_SEC), hintCookie(true)]);
 }
 
-export async function readSession(request: Request, secret: string | undefined): Promise<Session | null> {
+export async function readSession(request: Request, secret: string | undefined, nowSec?: number): Promise<Session | null> {
   if (!isValidSecret(secret)) return null;
-  const s = await unseal<Session>(secret, readCookie(request.headers.get('Cookie'), SESSION_COOKIE));
+  const s = await unseal<Session>(secret, readCookie(request.headers.get('Cookie'), SESSION_COOKIE), nowSec);
   return s && s.v === SESSION_VERSION ? s : null;
 }
 
+function meJson(body: unknown, cookies: string[] = []): Response {
+  const headers = new Headers({ 'Content-Type': 'application/json', ...noStore, Vary: 'Cookie' });
+  for (const c of cookies) headers.append('Set-Cookie', c);
+  return new Response(JSON.stringify(body), { headers });
+}
+
 export async function me(request: Request, deps: AuthDeps): Promise<Response> {
-  const s = await readSession(request, deps.secret);
-  const profile = s ? mergeProfile(s.profile ?? null, await fetchProfile(s.sub, deps.cfg, deps.fetchImpl)) : null;
-  const body = s
-    ? {
-        signedIn: true,
-        sub: s.sub,
-        name: s.name ?? s.email,
-        email: s.email,
-        roles: s.roles,
-        canEditContent: canEditContent(s.roles),
-        profile,
+  const nowSec = Math.floor((deps.now?.() ?? Date.now()) / 1000);
+  const rawCookie = readCookie(request.headers.get('Cookie'), SESSION_COOKIE);
+  const clear = [clearCookie(SESSION_COOKIE), hintCookie(false)];
+  let s = await readSession(request, deps.secret, nowSec);
+  if (!s) return meJson({ signedIn: false }, rawCookie ? clear : []);
+
+  const cookies: string[] = [];
+  if (needsRecheck(s, nowSec)) {
+    const refresh = s.tok?.refresh;
+    if (!refresh) return meJson({ signedIn: false }, clear);
+    const recheck = await refreshWithAuth(deps.cfg, refresh, deps.fetchImpl, RECHECK_TIMEOUT_MS);
+    if (recheck.status === 'revoked') return meJson({ signedIn: false }, clear);
+    if (recheck.status === 'unreachable') {
+      console.warn(JSON.stringify({ msg: 'me: session recheck unreachable', error: sanitizeLogError(recheck.error) }));
+    } else {
+      let verified: Omit<Session, 'exp'> | null = null;
+      try {
+        verified = await (deps.verify ?? ((t: string) => sessionFromAccessToken(t, deps.cfg)))(recheck.accessToken);
+      } catch (error) {
+        console.warn(JSON.stringify({ msg: 'me: refreshed token rejected', error: sanitizeLogError(error) }));
       }
-    : { signedIn: false };
-  return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json', ...noStore, Vary: 'Cookie' } });
+      if (verified && verified.sub !== s.sub) return meJson({ signedIn: false }, clear);
+      const left = Math.max(1, s.exp - nowSec);
+      if (verified) {
+        s = {
+          ...s,
+          ...verified,
+          tok: {
+            access: recheck.accessToken,
+            accessExp: accessExpiry(recheck.accessToken, recheck.expiresIn, nowSec),
+            refresh: recheck.refreshToken,
+          },
+          checked: nowSec,
+        };
+      } else if (recheck.refreshToken !== refresh && s.tok) {
+        // JWKS hiccup after auth rotated the refresh token: persist the new refresh token so the
+        // next retry does not trigger reuse revocation, while leaving `checked` due.
+        s = { ...s, tok: { ...s.tok, refresh: recheck.refreshToken } };
+      }
+      if (deps.secret && (verified || recheck.refreshToken !== refresh)) {
+        cookies.push(cookie(SESSION_COOKIE, await seal(deps.secret, { ...s }), left));
+      }
+    }
+  }
+
+  const profile = mergeProfile(s.profile ?? null, await fetchProfile(s.sub, deps.cfg, deps.fetchImpl));
+  return meJson(
+    {
+      signedIn: true,
+      sub: s.sub,
+      name: s.name ?? s.email,
+      email: s.email,
+      roles: s.roles,
+      canEditContent: canEditContent(s.roles),
+      profile,
+    },
+    cookies,
+  );
 }
 
 /** Sign-out: auth forgets www's refresh token (POST /token/revoke, RFC 7009). Best effort, short timeout. */

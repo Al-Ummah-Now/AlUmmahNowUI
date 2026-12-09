@@ -331,6 +331,9 @@ describe('sign-in (SS11): top-level redirect, host-only session, 5-minute re-che
     const outage = await me(withCookie(), (async () => new Response('', { status: 503 })) as typeof fetch);
     expect(await outage.json()).toEqual({ signedIn: true, sub: 'usr_1', name: 'Viewer', email: null, profile: null });
 
+    const throttled = await me(withCookie(), (async () => new Response('', { status: 429 })) as typeof fetch);
+    expect(await throttled.json()).toEqual({ signedIn: true, sub: 'usr_1', name: 'Viewer', email: null, profile: null });
+
     const ok = await me(withCookie(), (async (u: string) => (u.includes('/api/profiles/') ? new Response('', { status: 404 }) : Response.json({ access_token: 'a', refresh_token: 'rt-2' }))) as typeof fetch);
     expect(await ok.json()).toEqual({ signedIn: true, sub: 'usr_1', name: 'Viewer', email: null, profile: null });
     expect(ok.headers.getSetCookie()[0]).toMatch(/^__Host-aun_site=/);

@@ -41,13 +41,15 @@ const SECOND = {
 };
 
 async function signInAs(context: BrowserContext, who: typeof OWNER | typeof SECOND) {
+  const now = Math.floor(Date.now() / 1000);
   const session: Session = {
     sub: who.sub,
     name: null,
     email: who.email,
     roles: [],
-    exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SEC,
+    exp: now + SESSION_TTL_SEC,
     v: SESSION_VERSION,
+    checked: now,
     profile: profileNames(who.profile),
   };
   const value = await seal(secret()!, session as Session & Record<string, unknown>);
