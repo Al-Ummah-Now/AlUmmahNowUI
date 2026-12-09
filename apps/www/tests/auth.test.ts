@@ -504,35 +504,38 @@ describe('/auth/me periodic re-check (AlUmmahNow#722)', () => {
     expect(res2.headers.getSetCookie()).toEqual([]);
   });
 
-  it('revoked refresh token (invalid_grant or 400): signs user out and clears both session and hint cookies', async () => {
+  it('revoked refresh token (HTTP 400 invalid_grant): signs user out and clears both session and hint cookies', async () => {
     const staleCookie = await makeSessionCookie();
-    for (const authRes of [
-      () => Response.json({ error: 'invalid_grant', error_description: 'Refresh token has been used or expired' }, { status: 400 }),
-      () => new Response('', { status: 400 }),
-    ]) {
-      const urls: string[] = [];
-      const fetchImpl = (async (url: string) => {
-        urls.push(url);
-        if (url === `${cfg.authUrl}/token`) return authRes();
-        return new Response('unexpected', { status: 500 });
-      }) as typeof fetch;
+    const urls: string[] = [];
+    const fetchImpl = (async (url: string) => {
+      urls.push(url);
+      if (url === `${cfg.authUrl}/token`) {
+        return Response.json({ error: 'invalid_grant', error_description: 'Refresh token has been used or expired' }, { status: 400 });
+      }
+      return new Response('unexpected', { status: 500 });
+    }) as typeof fetch;
 
-      const res = await me(meReq(staleCookie), { cfg, secret: SECRET, fetchImpl, verify, now: () => NOW });
-      expect(await res.json()).toEqual({ signedIn: false });
-      const cookies = res.headers.getSetCookie();
-      expect(cookies).toContain(`${SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
-      expect(cookies).toContain(`${SIGNED_IN_HINT}=; Path=/; Max-Age=0; Secure; SameSite=Lax`);
-      // Never fetches the videos profile once revoked
-      expect(urls).toEqual([`${cfg.authUrl}/token`]);
-    }
+    const res = await me(meReq(staleCookie), { cfg, secret: SECRET, fetchImpl, verify, now: () => NOW });
+    expect(await res.json()).toEqual({ signedIn: false });
+    const cookies = res.headers.getSetCookie();
+    expect(cookies).toContain(`${SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
+    expect(cookies).toContain(`${SIGNED_IN_HINT}=; Path=/; Max-Age=0; Secure; SameSite=Lax`);
+    // Never fetches the videos profile once revoked
+    expect(urls).toEqual([`${cfg.authUrl}/token`]);
   });
 
-  it('network error, 5xx, 429, or temporarily_unavailable: stays signed in without clearing cookie and retries later', async () => {
+  it('network error, 5xx, 429, WAF/HTML 401-405, or non-invalid_grant 400: stays signed in without clearing cookie and retries later', async () => {
     const staleCookie = await makeSessionCookie();
     const outages: Array<() => Promise<Response>> = [
       async () => { throw new TypeError('fetch failed'); },
       async () => new Response('down', { status: 503 }),
       async () => new Response('slow down', { status: 429 }),
+      async () => new Response('<html>blocked</html>', { status: 403 }),
+      async () => new Response('unauthorized', { status: 401 }),
+      async () => new Response('not found', { status: 404 }),
+      async () => new Response('method not allowed', { status: 405 }),
+      async () => new Response('', { status: 400 }),
+      async () => Response.json({ error: 'invalid_client' }, { status: 400 }),
       async () => Response.json({ error: 'temporarily_unavailable' }, { status: 400 }),
     ];
 
