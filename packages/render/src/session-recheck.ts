@@ -22,9 +22,9 @@ export type RefreshFetcher = (url: string, init: RequestInit) => Promise<Respons
 
 export type RecheckResult =
   | { status: 'ok'; accessToken: string; refreshToken: string; expiresIn?: number }
-  /** Auth explicitly refused the refresh token (revoked, expired, or invalid grant). */
+  /** Auth explicitly refused the refresh token (HTTP 400 with error 'invalid_grant'). */
   | { status: 'revoked' }
-  /** Auth was unreachable or gave a transient error (network, timeout, 408, 429, 5xx): retry later. */
+  /** Auth was unreachable or gave a non-revocation error (network, timeout, WAF/HTML, 401-405/408/429/5xx, other 400): retry later. */
   | { status: 'unreachable'; error: unknown };
 
 export function refreshRequestBody(cfg: RefreshAuthConfig, refreshToken: string): URLSearchParams {
@@ -54,10 +54,6 @@ export async function refreshWithAuth(
     return { status: 'unreachable', error };
   }
 
-  if (res.status === 408 || res.status === 429 || res.status >= 500) {
-    return { status: 'unreachable', error: new Error(`auth answered ${res.status}`) };
-  }
-
   const json = (await res.json().catch(() => null)) as {
     access_token?: unknown;
     refresh_token?: unknown;
@@ -66,10 +62,9 @@ export async function refreshWithAuth(
   } | null;
 
   if (!res.ok) {
-    if (json?.error === 'temporarily_unavailable' || json?.error === 'server_error') {
-      return { status: 'unreachable', error: new Error(`auth answered ${res.status} ${json.error}`) };
-    }
-    return { status: 'revoked' };
+    if (res.status === 400 && json?.error === 'invalid_grant') return { status: 'revoked' };
+    const code = typeof json?.error === 'string' && json.error ? ` ${json.error}` : '';
+    return { status: 'unreachable', error: new Error(`auth answered ${res.status}${code}`) };
   }
 
   if (!json || typeof json.access_token !== 'string' || !json.access_token) {

@@ -324,7 +324,7 @@ describe('sign-in (SS11): top-level redirect, host-only session, 5-minute re-che
     expect(needsRecheck({ sub: '', name: null, email: null, rt: '', checked: now - 301, exp: 0 }, now)).toBe(true);
     const withCookie = () => ctx('https://mustafa-elbadry.qa.alummahnow.org/auth/me', { headers: { Cookie: `__Host-aun_site=${stale}` } });
 
-    const revoked = await me(withCookie(), (async () => new Response('', { status: 400 })) as typeof fetch);
+    const revoked = await me(withCookie(), (async () => Response.json({ error: 'invalid_grant' }, { status: 400 })) as typeof fetch);
     expect(await revoked.json()).toEqual({ signedIn: false });
     expect(revoked.headers.getSetCookie().some((c) => c.startsWith('__Host-aun_site=;'))).toBe(true);
 
@@ -333,6 +333,11 @@ describe('sign-in (SS11): top-level redirect, host-only session, 5-minute re-che
 
     const throttled = await me(withCookie(), (async () => new Response('', { status: 429 })) as typeof fetch);
     expect(await throttled.json()).toEqual({ signedIn: true, sub: 'usr_1', name: 'Viewer', email: null, profile: null });
+
+    for (const nonRevoke of [new Response('<html>waf</html>', { status: 403 }), Response.json({ error: 'invalid_client' }, { status: 400 })]) {
+      const kept = await me(withCookie(), (async () => nonRevoke) as typeof fetch);
+      expect(await kept.json()).toEqual({ signedIn: true, sub: 'usr_1', name: 'Viewer', email: null, profile: null });
+    }
 
     const ok = await me(withCookie(), (async (u: string) => (u.includes('/api/profiles/') ? new Response('', { status: 404 }) : Response.json({ access_token: 'a', refresh_token: 'rt-2' }))) as typeof fetch);
     expect(await ok.json()).toEqual({ signedIn: true, sub: 'usr_1', name: 'Viewer', email: null, profile: null });

@@ -30,7 +30,7 @@ function api(opts: { paused?: boolean; status?: number; items?: unknown[]; refre
   const calls: { url: string; auth: string | null; body?: string }[] = [];
   const fetchImpl = (async (url: string, init: RequestInit = {}) => {
     calls.push({ url, auth: new Headers(init.headers).get('Authorization'), body: init.body ? String(init.body) : undefined });
-    if (url === 'https://auth.qa.alummahnow.net/token') return opts.refresh ? opts.refresh(new URLSearchParams(String(init.body))) : new Response('{}', { status: 400 });
+    if (url === 'https://auth.qa.alummahnow.net/token') return opts.refresh ? opts.refresh(new URLSearchParams(String(init.body))) : Response.json({ error: 'invalid_grant' }, { status: 400 });
     if (url.startsWith('https://api.test/api/continue-watching')) return opts.status ? new Response('{}', { status: opts.status }) : Response.json({ items: opts.items ?? [apiItem('v1'), apiItem('v2')] });
     if (url === 'https://api.test/api/watch-history/settings') return Response.json({ paused: opts.paused === true });
     return new Response('nope', { status: 404 });
@@ -60,10 +60,11 @@ describe('Continue watching (UI#4)', () => {
     expect(calls.some((c) => c.url.endsWith('/token'))).toBe(false);
   });
 
-  it('an expiring access token is refreshed (rotated refresh token) and the cookie re-sealed with the same expiry', async () => {
+  it('an expiring access token is refreshed (rotated refresh token, updated claims) and the cookie re-sealed with the same expiry', async () => {
     let sent: URLSearchParams | undefined;
     const { calls, fetchImpl } = api({ refresh: (b) => ((sent = b), Response.json({ access_token: 'acc2', refresh_token: 'u1:r2', expires_in: 900 })) });
-    const res = await continueWatching(req(await sessionCookie({ access: 'acc1', accessExp: nowSec + 30, refresh: 'u1:r1' })), { cfg, secret: SECRET, fetchImpl, verify, now: () => NOW });
+    const updatedVerify = async () => ({ sub: 'u1', name: 'Amina Updated', email: 'new@x', roles: ['Scholar'] });
+    const res = await continueWatching(req(await sessionCookie({ access: 'acc1', accessExp: nowSec + 30, refresh: 'u1:r1' })), { cfg, secret: SECRET, fetchImpl, verify: updatedVerify, now: () => NOW });
     expect(res.status).toBe(200);
     expect(sent?.get('grant_type')).toBe('refresh_token');
     expect(sent?.get('refresh_token')).toBe('u1:r1');
@@ -73,9 +74,30 @@ describe('Continue watching (UI#4)', () => {
     expect(set).toContain('Max-Age=3600');
     expect(set).toContain('HttpOnly');
     const s = await unseal<Session>(SECRET, readCookie(set.split(';')[0]!, SESSION_COOKIE), nowSec);
-    expect(s?.tok).toEqual({ access: 'acc2', accessExp: nowSec + 900, refresh: 'u1:r2' });
-    expect(s?.checked).toBe(nowSec);
-    expect(s?.exp).toBe(nowSec + 3600);
+    expect(s).toMatchObject({
+      sub: 'u1',
+      name: 'Amina Updated',
+      email: 'new@x',
+      roles: ['Scholar'],
+      tok: { access: 'acc2', accessExp: nowSec + 900, refresh: 'u1:r2' },
+      checked: nowSec,
+      exp: nowSec + 3600,
+    });
+  });
+
+  it('JWKS/verify outage after Auth rotated the refresh token returns 401 and persists the rotated refresh token', async () => {
+    const { calls, fetchImpl } = api({ refresh: () => Response.json({ access_token: 'acc2', refresh_token: 'u1:r2', expires_in: 900 }) });
+    const failVerify = async () => { throw new Error('JWKS unreachable'); };
+    const res = await continueWatching(req(await sessionCookie({ access: 'acc1', accessExp: nowSec + 30, refresh: 'u1:r1' })), { cfg, secret: SECRET, fetchImpl, verify: failVerify, now: () => NOW });
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ signedIn: true, items: [] });
+    // Never calls videos API with an unverified token
+    expect(calls.some((c) => c.url.includes('/api/continue-watching'))).toBe(false);
+    const set = res.headers.getSetCookie().find((c) => c.startsWith(`${SESSION_COOKIE}=`))!;
+    expect(set).toContain('Max-Age=3600');
+    const s = await unseal<Session>(SECRET, readCookie(set.split(';')[0]!, SESSION_COOKIE), nowSec);
+    expect(s?.tok).toEqual({ access: 'acc1', accessExp: nowSec + 30, refresh: 'u1:r2' });
+    expect(s?.checked).toBeUndefined();
   });
 
   it('no row: signed out, an older session without tokens, a refused or foreign refresh, a 401 from the API', async () => {

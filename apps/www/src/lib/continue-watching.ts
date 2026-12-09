@@ -72,12 +72,16 @@ export function toContinueItems(body: unknown, locale: Locale, videosWebUrl: str
   return out;
 }
 
-type Fresh = { access: string; session: Session; refreshed: boolean };
+type Fresh =
+  | { access: string; session: Session; refreshed: boolean }
+  /** Auth rotated the refresh token, then verify() failed (e.g. JWKS outage): persist the new refresh token on the 401 response. */
+  | { access: null; session: Session; refreshed: true };
 
 /**
  * A usable access token for the session: the stored one while it has a minute left, else a new one
  * from the refresh token (same user only). Null when there is none (an older session, revoked or
- * expired refresh token, auth unreachable).
+ * expired refresh token, auth unreachable). If auth rotated the refresh token before verify() threw,
+ * returns `access: null` with the rotated refresh token so the caller can re-seal the cookie.
  */
 export async function freshAccess(s: Session, deps: AuthDeps): Promise<Fresh | null> {
   const tok = s.tok;
@@ -102,6 +106,7 @@ export async function freshAccess(s: Session, deps: AuthDeps): Promise<Fresh | n
     if (fields.sub !== s.sub) return null;
     const session: Session = {
       ...s,
+      ...fields,
       tok: {
         access: recheck.accessToken,
         accessExp: accessExpiry(recheck.accessToken, recheck.expiresIn, nowSec),
@@ -112,6 +117,9 @@ export async function freshAccess(s: Session, deps: AuthDeps): Promise<Fresh | n
     return { access: recheck.accessToken, session, refreshed: true };
   } catch (error) {
     console.warn(JSON.stringify({ msg: 'continue watching: refresh failed', error: sanitizeLogError(error) }));
+    if (recheck.refreshToken !== tok.refresh) {
+      return { access: null, session: { ...s, tok: { ...tok, refresh: recheck.refreshToken } }, refreshed: true };
+    }
     return null;
   }
 }
@@ -127,8 +135,9 @@ export async function continueWatching(request: Request, deps: AuthDeps): Promis
   if (!fresh) return json({ signedIn: true, items: [] }, 401);
   const cookies: string[] = [];
   if (fresh.refreshed && deps.secret) {
-    cookies.push(cookie(SESSION_COOKIE, await seal(deps.secret, { ...fresh.session }), Math.max(0, s.exp - nowSec)));
+    cookies.push(cookie(SESSION_COOKIE, await seal(deps.secret, { ...fresh.session }), Math.max(1, s.exp - nowSec)));
   }
+  if (!fresh.access) return json({ signedIn: true, items: [] }, 401, cookies);
   const api = deps.cfg.videosApiUrl;
   const headers = { Accept: 'application/json', Authorization: `Bearer ${fresh.access}` };
   const get = (path: string) => (deps.fetchImpl ?? fetch)(`${api}${path}`, { headers, signal: AbortSignal.timeout(TIMEOUT_MS) });
