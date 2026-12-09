@@ -134,6 +134,9 @@ show signed-in state. Epic 26 (embedded discussions) and "continue watching" wil
   A `prompt=none` callback that fails (`error=login_required`, bad state, token error) returns to
   the page signed out, never to an error page.
 - `/auth/me` → `{ signedIn, sub, name, email, roles, canEditContent }` with `Cache-Control: private, no-store`.
+  Every 5 minutes (`RECHECK_SEC`) it re-checks the session with auth `/token` using the refresh token
+  (re-sealing the rotated tokens, preserving the 8 h expiry); a revoked token ends the session and clears
+  the cookies, while a temporary auth/network outage keeps the user signed in and retries later.
 - `/auth/logout` (POST, same-origin check) clears the cookie and redirects to auth's logout with a
   `return` to www. GET `?next=` is auth's front-channel single sign-out.
 - **Signed in elsewhere = signed in here.** The header (src/scripts/site.ts, decisions in

@@ -1,6 +1,20 @@
 import { SignJWT, exportJWK, generateKeyPair, createLocalJWKSet } from 'jose';
 import { describe, expect, it } from 'vitest';
-import { canEditContent, codeChallenge, normalizeRole, parsePrompt, safeReturnPath, sessionFromAccessToken, LOGIN_COOKIE, SESSION_COOKIE, SIGNED_IN_HINT } from '../src/lib/auth';
+import {
+  canEditContent,
+  codeChallenge,
+  needsRecheck,
+  normalizeRole,
+  parsePrompt,
+  RECHECK_SEC,
+  safeReturnPath,
+  sessionFromAccessToken,
+  LOGIN_COOKIE,
+  SESSION_COOKIE,
+  SESSION_VERSION,
+  SIGNED_IN_HINT,
+  type Session,
+} from '../src/lib/auth';
 import { callback, fetchProfile, login, logout, me, profileNames, resolveDisplayName } from '../src/lib/auth-routes';
 import { config } from '../src/lib/env';
 import { readCookie } from '../src/lib/locale';
@@ -207,6 +221,8 @@ describe('callback, me, logout', () => {
     const old = await seal(SECRET, { sub: 'u1', name: null, email: 'a@x', roles: [], exp: Math.floor(Date.now() / 1000) + 600 });
     const res = await me(new Request('https://www.qa.alummahnow.net/auth/me', { headers: { Cookie: `${SESSION_COOKIE}=${old}` } }), { cfg, secret: SECRET });
     expect(await res.json()).toEqual({ signedIn: false });
+    expect(res.headers.getSetCookie()).toContain(`${SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
+    expect(res.headers.getSetCookie()).toContain(`${SIGNED_IN_HINT}=; Path=/; Max-Age=0; Secure; SameSite=Lax`);
   });
 
   it('rejects a state mismatch by restarting sign-in', async () => {
@@ -377,5 +393,223 @@ describe('access token verification', () => {
     for (const aud of ['videos-web', 'https://videos.api.qa.alummahnow.net', 'https://mcp.qa.alummahnow.net/mcp', null]) {
       await expect(sessionFromAccessToken(await sign(aud), cfg, jwks), String(aud)).rejects.toThrow();
     }
+  });
+});
+
+describe('/auth/me periodic re-check (AlUmmahNow#722)', () => {
+  const NOW = 1_800_000_000_000;
+  const nowSec = NOW / 1000;
+  const verify = async (t: string) => ({
+    sub: t.startsWith('other') ? 'u2' : 'u1',
+    name: t === 'acc2' ? 'Amina Updated' : 'Amina',
+    email: 'a@x',
+    roles: t === 'acc2' ? ['Viewer'] : ['Admin'],
+  });
+
+  async function makeSessionCookie(overrides: Partial<Session> = {}) {
+    const s: Session = {
+      sub: 'u1',
+      name: 'Amina',
+      email: 'a@x',
+      roles: ['Admin'],
+      exp: nowSec + 3600,
+      v: SESSION_VERSION,
+      checked: nowSec - RECHECK_SEC - 1,
+      profile: null,
+      tok: { access: 'acc1', accessExp: nowSec + 600, refresh: 'u1:r1' },
+      ...overrides,
+    };
+    return `${SESSION_COOKIE}=${await seal(SECRET, { ...s })}`;
+  }
+
+  const meReq = (cookieHeader: string) => new Request('https://www.qa.alummahnow.net/auth/me', { headers: { Cookie: cookieHeader } });
+
+  it('fresh session (< 5 min since last check): stays signed in with no Auth /token call and no Set-Cookie', async () => {
+    const freshCookie = await makeSessionCookie({ checked: nowSec - RECHECK_SEC + 1 });
+    expect(needsRecheck({ checked: nowSec - RECHECK_SEC + 1 }, nowSec)).toBe(false);
+    expect(needsRecheck({ checked: nowSec - RECHECK_SEC }, nowSec)).toBe(true);
+    expect(needsRecheck({ checked: undefined }, nowSec)).toBe(true);
+
+    const urls: string[] = [];
+    const fetchImpl = (async (url: string) => {
+      urls.push(url);
+      if (url.includes('/api/profiles/')) return new Response('', { status: 404 });
+      return new Response('unexpected', { status: 500 });
+    }) as typeof fetch;
+
+    const res = await me(meReq(freshCookie), { cfg, secret: SECRET, fetchImpl, verify, now: () => NOW });
+    expect(await res.json()).toEqual({
+      signedIn: true,
+      sub: 'u1',
+      name: 'Amina',
+      email: 'a@x',
+      roles: ['Admin'],
+      canEditContent: true,
+      profile: null,
+    });
+    expect(res.headers.get('Cache-Control')).toBe('private, no-store');
+    expect(res.headers.get('Vary')).toBe('Cookie');
+    expect(res.headers.getSetCookie()).toEqual([]);
+    expect(urls.some((u) => u.endsWith('/token'))).toBe(false);
+  });
+
+  it('due re-check success: refreshes at Auth, rotates cookie preserving expiry, refreshes claims, and does not re-check again within 5 min', async () => {
+    const staleCookie = await makeSessionCookie({ checked: nowSec - RECHECK_SEC });
+    let tokenCalls = 0;
+    let sentBody: URLSearchParams | undefined;
+    const fetchImpl = (async (url: string, init: RequestInit = {}) => {
+      if (url === `${cfg.authUrl}/token`) {
+        tokenCalls++;
+        sentBody = new URLSearchParams(String(init.body));
+        return Response.json({ access_token: 'acc2', refresh_token: 'u1:r2', expires_in: 900 });
+      }
+      if (url.includes('/api/profiles/')) return new Response('', { status: 404 });
+      return new Response('not found', { status: 404 });
+    }) as typeof fetch;
+
+    const res = await me(meReq(staleCookie), { cfg, secret: SECRET, fetchImpl, verify, now: () => NOW });
+    expect(tokenCalls).toBe(1);
+    expect(sentBody?.get('grant_type')).toBe('refresh_token');
+    expect(sentBody?.get('refresh_token')).toBe('u1:r1');
+    expect(sentBody?.get('client_id')).toBe(cfg.clientId);
+    expect(await res.json()).toEqual({
+      signedIn: true,
+      sub: 'u1',
+      name: 'Amina Updated',
+      email: 'a@x',
+      roles: ['Viewer'],
+      canEditContent: false,
+      profile: null,
+    });
+
+    const setCookie = res.headers.getSetCookie().find((c) => c.startsWith(`${SESSION_COOKIE}=`))!;
+    expect(setCookie).toContain('Max-Age=3600');
+    expect(setCookie).toContain('HttpOnly; Secure; SameSite=Lax');
+    expect(setCookie.toLowerCase()).not.toContain('domain=');
+
+    const rotated = await unseal<Session>(SECRET, readCookie(setCookie.split(';')[0]!, SESSION_COOKIE), nowSec);
+    expect(rotated).toMatchObject({
+      sub: 'u1',
+      name: 'Amina Updated',
+      roles: ['Viewer'],
+      exp: nowSec + 3600,
+      checked: nowSec,
+      tok: { access: 'acc2', accessExp: nowSec + 900, refresh: 'u1:r2' },
+    });
+
+    // Next /auth/me within 5 minutes uses the rotated cookie without calling Auth /token again
+    const res2 = await me(meReq(setCookie.split(';')[0]!), { cfg, secret: SECRET, fetchImpl, verify, now: () => NOW + 60_000 });
+    expect(tokenCalls).toBe(1);
+    expect(await res2.json()).toMatchObject({ signedIn: true, sub: 'u1', name: 'Amina Updated' });
+    expect(res2.headers.getSetCookie()).toEqual([]);
+  });
+
+  it('revoked refresh token (invalid_grant or 400): signs user out and clears both session and hint cookies', async () => {
+    const staleCookie = await makeSessionCookie();
+    for (const authRes of [
+      () => Response.json({ error: 'invalid_grant', error_description: 'Refresh token has been used or expired' }, { status: 400 }),
+      () => new Response('', { status: 400 }),
+    ]) {
+      const urls: string[] = [];
+      const fetchImpl = (async (url: string) => {
+        urls.push(url);
+        if (url === `${cfg.authUrl}/token`) return authRes();
+        return new Response('unexpected', { status: 500 });
+      }) as typeof fetch;
+
+      const res = await me(meReq(staleCookie), { cfg, secret: SECRET, fetchImpl, verify, now: () => NOW });
+      expect(await res.json()).toEqual({ signedIn: false });
+      const cookies = res.headers.getSetCookie();
+      expect(cookies).toContain(`${SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
+      expect(cookies).toContain(`${SIGNED_IN_HINT}=; Path=/; Max-Age=0; Secure; SameSite=Lax`);
+      // Never fetches the videos profile once revoked
+      expect(urls).toEqual([`${cfg.authUrl}/token`]);
+    }
+  });
+
+  it('network error, 5xx, 429, or temporarily_unavailable: stays signed in without clearing cookie and retries later', async () => {
+    const staleCookie = await makeSessionCookie();
+    const outages: Array<() => Promise<Response>> = [
+      async () => { throw new TypeError('fetch failed'); },
+      async () => new Response('down', { status: 503 }),
+      async () => new Response('slow down', { status: 429 }),
+      async () => Response.json({ error: 'temporarily_unavailable' }, { status: 400 }),
+    ];
+
+    for (const failAuth of outages) {
+      let tokenCalls = 0;
+      let authUp = false;
+      const fetchImpl = (async (url: string) => {
+        if (url === `${cfg.authUrl}/token`) {
+          tokenCalls++;
+          if (!authUp) return failAuth();
+          return Response.json({ access_token: 'acc2', refresh_token: 'u1:r2', expires_in: 900 });
+        }
+        return new Response('', { status: 404 });
+      }) as typeof fetch;
+
+      // During outage: stays signed in, cookie untouched
+      const during = await me(meReq(staleCookie), { cfg, secret: SECRET, fetchImpl, verify, now: () => NOW });
+      expect(await during.json()).toMatchObject({ signedIn: true, sub: 'u1', name: 'Amina', canEditContent: true });
+      expect(during.headers.getSetCookie()).toEqual([]);
+      expect(tokenCalls).toBe(1);
+
+      // Once auth recovers, the next /auth/me retries (since `checked` was not updated) and rotates
+      authUp = true;
+      const after = await me(meReq(staleCookie), { cfg, secret: SECRET, fetchImpl, verify, now: () => NOW + 10_000 });
+      expect(tokenCalls).toBe(2);
+      expect(await after.json()).toMatchObject({ signedIn: true, sub: 'u1', name: 'Amina Updated' });
+      expect(after.headers.getSetCookie().some((c) => c.startsWith(`${SESSION_COOKIE}=`))).toBe(true);
+    }
+  });
+
+  it('legacy v3 session without `checked` re-checks immediately; missing refresh token or foreign sub clears session', async () => {
+    // Legacy v3 cookie (has refresh token, no `checked`) triggers re-check immediately
+    let tokenCalls = 0;
+    const okFetch = (async (url: string) => {
+      if (url === `${cfg.authUrl}/token`) {
+        tokenCalls++;
+        return Response.json({ access_token: 'acc2', refresh_token: 'u1:r2', expires_in: 900 });
+      }
+      return new Response('', { status: 404 });
+    }) as typeof fetch;
+    const legacy = await makeSessionCookie({ checked: undefined });
+    const upgraded = await me(meReq(legacy), { cfg, secret: SECRET, fetchImpl: okFetch, verify, now: () => NOW });
+    expect(tokenCalls).toBe(1);
+    expect(await upgraded.json()).toMatchObject({ signedIn: true, sub: 'u1' });
+    expect(upgraded.headers.getSetCookie().some((c) => c.startsWith(`${SESSION_COOKIE}=`))).toBe(true);
+
+    // Due session without refresh token cannot be verified -> signed out + cookies cleared
+    const noRt = await makeSessionCookie({ tok: { access: 'acc1', accessExp: nowSec + 600, refresh: null } });
+    const clearedNoRt = await me(meReq(noRt), { cfg, secret: SECRET, fetchImpl: okFetch, verify, now: () => NOW });
+    expect(await clearedNoRt.json()).toEqual({ signedIn: false });
+    expect(clearedNoRt.headers.getSetCookie()).toContain(`${SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
+
+    // Refresh returning another user's token -> signed out + cookies cleared
+    const foreignFetch = (async (url: string) => {
+      if (url === `${cfg.authUrl}/token`) return Response.json({ access_token: 'other-tok', refresh_token: 'u2:r2' });
+      return new Response('', { status: 404 });
+    }) as typeof fetch;
+    const foreign = await me(meReq(await makeSessionCookie()), { cfg, secret: SECRET, fetchImpl: foreignFetch, verify, now: () => NOW });
+    expect(await foreign.json()).toEqual({ signedIn: false });
+    expect(foreign.headers.getSetCookie()).toContain(`${SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
+  });
+
+  it('JWKS/verify failure after Auth rotated the refresh token keeps session and persists the rotated refresh token', async () => {
+    const staleCookie = await makeSessionCookie();
+    const fetchImpl = (async (url: string) => {
+      if (url === `${cfg.authUrl}/token`) return Response.json({ access_token: 'acc2', refresh_token: 'u1:r2', expires_in: 900 });
+      return new Response('', { status: 404 });
+    }) as typeof fetch;
+    const failVerify = async () => { throw new Error('JWKS unreachable'); };
+
+    const res = await me(meReq(staleCookie), { cfg, secret: SECRET, fetchImpl, verify: failVerify, now: () => NOW });
+    expect(await res.json()).toMatchObject({ signedIn: true, sub: 'u1', name: 'Amina', roles: ['Admin'] });
+    const setCookie = res.headers.getSetCookie().find((c) => c.startsWith(`${SESSION_COOKIE}=`))!;
+    const saved = await unseal<Session>(SECRET, readCookie(setCookie.split(';')[0]!, SESSION_COOKIE), nowSec);
+    // Saved the rotated refresh token so the next retry doesn't reuse the spent token, while keeping old claims and `checked` still due
+    expect(saved?.tok?.refresh).toBe('u1:r2');
+    expect(saved?.tok?.access).toBe('acc1');
+    expect(saved?.checked).toBe(nowSec - RECHECK_SEC - 1);
   });
 });

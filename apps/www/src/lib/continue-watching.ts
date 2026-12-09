@@ -9,13 +9,14 @@
  * the 15-minute access token when needed (re-sealing the cookie with the rotated refresh token) and
  * answers display-ready items. Any failure is "no row", never an error on the page.
  */
-import { accessExpiry, cookie, refreshRequestBody, sessionFromAccessToken, SESSION_COOKIE, SESSION_VERSION, type Session } from './auth';
+import { accessExpiry, cookie, sessionFromAccessToken, SESSION_COOKIE, SESSION_VERSION, type Session } from './auth';
 import type { AuthDeps } from './auth-routes';
 import { readSession } from './auth-routes';
 import { watchUrl, VIDEO_ID } from './embeds';
 import { stableImageUrl } from './images';
 import { isLocale, type Locale } from './locale';
 import { seal } from './session';
+import { refreshWithAuth } from '../../../../packages/render/src/session-recheck';
 import { sanitizeLogError } from '../../../../packages/render/src/urls.ts';
 
 export const CONTINUE_LIMIT = 10;
@@ -84,31 +85,31 @@ export async function freshAccess(s: Session, deps: AuthDeps): Promise<Fresh | n
   const nowSec = Math.floor((deps.now?.() ?? Date.now()) / 1000);
   if (tok.accessExp - REFRESH_EARLY_SEC > nowSec) return { access: tok.access, session: s, refreshed: false };
   if (!tok.refresh) return null;
+  const recheck = await refreshWithAuth(deps.cfg, tok.refresh, deps.fetchImpl, TIMEOUT_MS);
+  if (recheck.status !== 'ok') {
+    console.warn(
+      JSON.stringify(
+        recheck.status === 'revoked'
+          ? { msg: 'continue watching: refresh refused' }
+          : { msg: 'continue watching: refresh failed', error: sanitizeLogError(recheck.error) },
+      ),
+    );
+    return null;
+  }
   try {
-    const res = await (deps.fetchImpl ?? fetch)(`${deps.cfg.authUrl}/token`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
-      body: refreshRequestBody(deps.cfg, tok.refresh).toString(),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-    if (!res.ok) {
-      console.warn(JSON.stringify({ msg: 'continue watching: refresh refused', status: res.status }));
-      return null;
-    }
-    const body = (await res.json()) as { access_token?: unknown; refresh_token?: unknown; expires_in?: unknown };
-    if (typeof body.access_token !== 'string' || !body.access_token) return null;
     // The same user only (a refresh answer is verified like a sign-in's: signature, iss, exp)
-    const fields = await (deps.verify ?? ((t: string) => sessionFromAccessToken(t, deps.cfg)))(body.access_token);
+    const fields = await (deps.verify ?? ((t: string) => sessionFromAccessToken(t, deps.cfg)))(recheck.accessToken);
     if (fields.sub !== s.sub) return null;
     const session: Session = {
       ...s,
       tok: {
-        access: body.access_token,
-        accessExp: accessExpiry(body.access_token, body.expires_in, nowSec),
-        refresh: typeof body.refresh_token === 'string' && body.refresh_token ? body.refresh_token : tok.refresh,
+        access: recheck.accessToken,
+        accessExp: accessExpiry(recheck.accessToken, recheck.expiresIn, nowSec),
+        refresh: recheck.refreshToken,
       },
+      checked: nowSec,
     };
-    return { access: body.access_token, session, refreshed: true };
+    return { access: recheck.accessToken, session, refreshed: true };
   } catch (error) {
     console.warn(JSON.stringify({ msg: 'continue watching: refresh failed', error: sanitizeLogError(error) }));
     return null;
@@ -119,13 +120,13 @@ export async function freshAccess(s: Session, deps: AuthDeps): Promise<Fresh | n
 export async function continueWatching(request: Request, deps: AuthDeps): Promise<Response> {
   const l = new URL(request.url).searchParams.get('locale');
   const locale: Locale = isLocale(l) ? l : 'en';
-  const s = await readSession(request, deps.secret);
+  const nowSec = Math.floor((deps.now?.() ?? Date.now()) / 1000);
+  const s = await readSession(request, deps.secret, nowSec);
   if (!s || s.v !== SESSION_VERSION) return json({ signedIn: false, items: [] }, 401);
   const fresh = await freshAccess(s, deps);
   if (!fresh) return json({ signedIn: true, items: [] }, 401);
   const cookies: string[] = [];
   if (fresh.refreshed && deps.secret) {
-    const nowSec = Math.floor((deps.now?.() ?? Date.now()) / 1000);
     cookies.push(cookie(SESSION_COOKIE, await seal(deps.secret, { ...fresh.session }), Math.max(0, s.exp - nowSec)));
   }
   const api = deps.cfg.videosApiUrl;
