@@ -257,7 +257,7 @@ const escapeMd = (value: string): string =>
   value
     .replace(/[\r\n]+/g, ' ')
     .replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[ch] ?? ch)
-    .replace(/[[\]()`*_@]/g, '\\$&');
+    .replace(/[\\[\]()`*_@]/g, '\\$&');
 
 export function renderReleaseMarkdown(notes: ReleaseNotesDocument): string {
   const statusLabel = notes.status === 'rolled-back' ? '**Rolled back**' : notes.status === 'superseded' ? '**Superseded**' : '**Live**';
