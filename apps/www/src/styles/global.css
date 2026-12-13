@@ -3909,38 +3909,58 @@ html.fanous-street .reading :is(.prose :is(h1, h2, h3, h4), .pb-b.pb-t-none .pb-
   border-color: var(--aun-glass-edge);
 }
 
-/* Unified Bunny-style "New version" reload bar (AUN-RELEASE-NOTES §5) */
+/* Unified Bunny-style "New version" reload bar (AUN-RELEASE-NOTES §5 + Addendum) */
 .aun-version-bar {
   position: fixed;
-  inset-block-end: 1.25rem;
-  inset-inline: 1rem;
+  inset-block-end: 16px;
+  inset-inline-end: 16px;
+  inset-inline-start: auto;
   z-index: 80;
-  max-width: 42.5rem;
-  margin-inline: auto;
+  width: min(420px, calc(100vw - 32px));
+  max-width: 420px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.625rem 0.875rem;
-  padding: 0.75rem 1rem;
-  border-radius: 1rem;
+  gap: 10px 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
   background: var(--fanous-c-dialog-bg, var(--surface));
   color: var(--fanous-c-dialog-text, var(--text));
-  border: 1px solid color-mix(in srgb, var(--fanous-color-primary, var(--accent)) 45%, var(--line));
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
+  border: 1px solid color-mix(in srgb, var(--fanous-color-primary, var(--accent)) 40%, var(--line));
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.24);
+  animation: aun-vp-in 150ms ease-out;
+}
+@keyframes aun-vp-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (max-width: 47.99rem) {
+  .aun-version-bar {
+    inset-inline: 12px;
+    inset-block-end: calc(12px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    max-width: none;
+  }
 }
 .aun-version-bar-msg {
-  flex: 1 1 12.5rem;
+  flex: 1 1 240px;
   display: flex;
   align-items: center;
-  gap: 0.625rem;
+  gap: 10px;
   font-weight: 600;
   font-size: 0.875rem;
   line-height: 1.4;
 }
 .aun-version-bar-ic {
   flex: none;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 28px;
+  height: 28px;
   border-radius: 999px;
   display: grid;
   place-items: center;
@@ -3951,8 +3971,7 @@ html.fanous-street .reading :is(.prose :is(h1, h2, h3, h4), .pb-b.pb-t-none .pb-
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  margin-inline-start: auto;
+  gap: 8px;
 }
 .aun-vp-btn {
   display: inline-flex;
@@ -3974,8 +3993,15 @@ html.fanous-street .reading :is(.prose :is(h1, h2, h3, h4), .pb-b.pb-t-none .pb-
   background: var(--fanous-color-primary, var(--accent));
   color: var(--fanous-c-button-primary-text, #fff);
 }
+.aun-vp-btn--ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-soft, inherit);
+  padding-inline: 0.625rem;
+}
 .aun-vp-btn--ghost:hover {
   background: color-mix(in srgb, var(--fanous-color-primary, var(--accent)) 10%, transparent);
+  color: inherit;
 }
 .aun-vp-btn:focus-visible {
   outline: var(--focus);
