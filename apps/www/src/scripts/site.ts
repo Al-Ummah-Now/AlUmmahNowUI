@@ -22,6 +22,7 @@ import { coverBar, fitToViewport } from '../../../../packages/render/src/menu-fi
 import { safeRelativeOrHttpsUrl } from '../../../../packages/render/src/urls';
 import { fitName } from '../../../../packages/render/src/name-fit';
 import { initTheme } from './theme';
+import { initVersionPrompt } from './version-prompt';
 import { startStreet } from '../../../../packages/render/src/themes/fanous-street.generated.js';
 import {
   PROBE_KEY,
@@ -522,6 +523,7 @@ searchSheet?.addEventListener('toggle', (e) => {
 });
 startStreet();
 void initAccount();
+initVersionPrompt();
 
 // the header's wordmark whole or not at all (logo alone), never cut ("الأمة…" beside Sign in on a phone)
 fitBrand();

@@ -89,6 +89,7 @@ const robots = noindex || !cfg.isProduction ? 'noindex, nofollow' : 'index, foll
     <meta name="twitter:image" content={image} />
     <meta name="twitter:image:alt" content={title} />
     <meta name="color-scheme" content="light dark" />
+    <meta name="app-version" content={cfg.appVersion ?? cfg.version} />
     {/* In <head>, before the body paints: the saved Light/Dark choice is on <html> before first paint (CSP: by hash) */}
     <script is:inline set:html={MODE_SCRIPT} />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content={chrome.light} data-light={chrome.light} data-dark={chrome.dark} />
@@ -99,7 +100,13 @@ const robots = noindex || !cfg.isProduction ? 'noindex, nofollow' : 'index, foll
     {locale === 'ar' && <link rel="preload" href="/fonts/noto-naskh-arabic-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin />}
     {jsonLd.map((data) => <script is:inline type="application/ld+json" set:html={jsonLdText(data)} />)}
   </head>
-  <body>
+  <body
+    data-vp-ready={t.versionPrompt.ready}
+    data-vp-reload={t.versionPrompt.reload}
+    data-vp-later={t.versionPrompt.later}
+    data-vp-unsaved-title={t.versionPrompt.unsavedTitle}
+    data-vp-unsaved-body={t.versionPrompt.unsavedBody}
+  >
     <a class="skip-link" href="#main">{t.a11y.skipToContent}</a>
     <slot name="banner" />
     <Header cfg={cfg} locale={locale} nav={nav.header} switchHref={switchHref} />

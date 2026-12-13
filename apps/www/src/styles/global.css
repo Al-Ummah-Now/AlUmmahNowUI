@@ -3909,3 +3909,84 @@ html.fanous-street .reading :is(.prose :is(h1, h2, h3, h4), .pb-b.pb-t-none .pb-
   border-color: var(--aun-glass-edge);
 }
 
+/* Unified Bunny-style "New version" reload bar (AUN-RELEASE-NOTES §5) */
+.aun-version-bar {
+  position: fixed;
+  inset-block-end: 1.25rem;
+  inset-inline: 1rem;
+  z-index: 80;
+  max-width: 42.5rem;
+  margin-inline: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem 0.875rem;
+  padding: 0.75rem 1rem;
+  border-radius: 1rem;
+  background: var(--fanous-c-dialog-bg, var(--surface));
+  color: var(--fanous-c-dialog-text, var(--text));
+  border: 1px solid color-mix(in srgb, var(--fanous-color-primary, var(--accent)) 45%, var(--line));
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
+}
+.aun-version-bar-msg {
+  flex: 1 1 12.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-weight: 600;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.aun-version-bar-ic {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--fanous-color-primary, var(--accent)) 18%, transparent);
+  color: var(--fanous-color-primary, var(--accent));
+}
+.aun-version-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+.aun-vp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.25rem;
+  padding: 0 0.875rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+  white-space: nowrap;
+}
+.aun-vp-btn--primary {
+  border-color: transparent;
+  background: var(--fanous-color-primary, var(--accent));
+  color: var(--fanous-c-button-primary-text, #fff);
+}
+.aun-vp-btn--ghost:hover {
+  background: color-mix(in srgb, var(--fanous-color-primary, var(--accent)) 10%, transparent);
+}
+.aun-vp-btn:focus-visible {
+  outline: var(--focus);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .aun-version-bar,
+  .aun-vp-btn {
+    transition: none;
+    animation: none;
+  }
+}
+
+

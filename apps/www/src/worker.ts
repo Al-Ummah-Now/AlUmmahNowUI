@@ -13,7 +13,7 @@ import { writeFreezeResponse } from '../../../packages/render/src/write-freeze';
  * and the cron (wrangler.jsonc triggers): the single writer of the KV content snapshots.
  */
 import { handle } from '@astrojs/cloudflare/handler';
-import { apexRedirect, applySecurityHeaders, legacyArticlesRedirect, rootResponse, rootRewrite, withHtmlCache } from './lib/edge';
+import { apexRedirect, applySecurityHeaders, legacyArticlesRedirect, rootResponse, rootRewrite, versionResponse, withHtmlCache } from './lib/edge';
 import type { ExecutionContext } from './lib/cf';
 import { createCmsDeps } from './lib/cms';
 import { THEME_HEADER, THEME_SOURCE_HEADER, resolveTheme, withThemeHeader } from './lib/site-theme';
@@ -44,6 +44,8 @@ const site = {
     const cfg = config(env);
     const apex = apexRedirect(incoming.url, cfg.siteUrl);
     if (apex) return apex;
+    const ver = versionResponse(incoming, cfg.appVersion ?? cfg.version);
+    if (ver) return applySecurityHeaders(ver, cfg, '/version.json');
     // `/` is the visitor's language page itself, not a redirect to it
     const root = rootRewrite(incoming);
     const request = root ?? incoming;
