@@ -35,15 +35,30 @@ The org secret `CLOUDFLARE_API_TOKEN` (the release token) needs these on the `al
 Dashboard → My Profile → API Tokens → the release token → Edit → Zone Resources → include
 `alummahnow.dev` (or "All zones from the account") with the three permissions. No new secret is needed.
 
-## 3. www → apex (optional)
+## 3. www → apex (no owner steps)
 
-`www.alummahnow.dev` isn't served by the Worker. To send it to the apex:
+| From | 301 to | Worker |
+|---|---|---|
+| `www.alummahnow.dev` | `https://alummahnow.dev` | `al-ummah-now-dev-www` |
+| `www.stage.alummahnow.dev` | `https://stage.alummahnow.dev` | `al-ummah-now-dev-www-stage` |
+| `www.qa.alummahnow.dev` | `https://qa.alummahnow.dev` | `al-ummah-now-dev-www-qa` |
 
-1. DNS → add `AAAA` `www` → `100::`, **Proxied**.
-2. Rules → Redirect Rules → Create: when *Hostname equals* `www.alummahnow.dev`, then *Dynamic*
-   redirect to `concat("https://alummahnow.dev", http.request.uri.path)`, status **301**, preserve query string.
+A separate Worker, [`www-redirect/`](../www-redirect/worker.ts), answers every request with a 301 that
+keeps the path and query and carries the site's security headers. It is separate so that the dev site
+stays static assets only: a visit to the apex still runs no code.
+
+- **DNS and certificates:** `wrangler deploy` creates both, as for the hosts above. Universal SSL covers
+  one level below the apex, so it would not cover `www.qa` or `www.stage`; but a Worker custom domain
+  gets its own certificate, multi-level subdomains included, with no paid certificate add-on
+  ([Cloudflare docs](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/#certificates)).
+  `www.qa.alummahnow.net` already works this way.
+- **No Redirect Rule or `www` DNS record by hand:** an existing `www` CNAME record would make the deploy fail.
+- **Deploys** with the dev site, in its own jobs: `deploy-qa.yml` → `dev-www`; `release.yml` →
+  `dev-www-stage`, then `dev-www-production`. Same zone check, same token. The smoke
+  (`npm run release:smoke:www -- --env …`) waits up to 12 minutes for a new host's DNS and certificate.
 
 ## After that
 
 The next push to `main` deploys QA (`deploy-qa.yml` → job "Deploy dev site, smoke (QA)"). The next
-release tag deploys stage and then production (`release.yml` → the `dev-*` jobs). No other step.
+release tag deploys stage and then production (`release.yml` → the `dev-*` jobs). The www
+redirects deploy in the same runs. No other step.

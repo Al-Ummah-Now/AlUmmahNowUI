@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CSP, headersFile, robotsTxt } from '../scripts/env-files';
+import { headersFile, robotsTxt } from '../scripts/env-files';
+import { CSP } from '../scripts/security-headers';
 import { verdict } from '../scripts/release/zone-check';
 import { checkDevConfig } from '../scripts/check-wrangler-config';
 import { readFileSync } from 'node:fs';

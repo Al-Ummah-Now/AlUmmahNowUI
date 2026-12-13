@@ -14,7 +14,7 @@ Al Ummah Now's public sites as one npm workspace: the public website, the schola
 |---|---|---|---|
 | [`apps/www`](apps/www/README.md) | [www.alummahnow.net](https://www.alummahnow.net) (the apex `alummahnow.net` redirects here) | Astro 7 SSR on Cloudflare Workers, Tailwind 4 | `al-ummah-now-www` |
 | [`apps/sites`](apps/sites/README.md) | Scholar sites on `<slug>.alummahnow.org` and scholars' own domains | Astro on Cloudflare Workers, one Worker for every site, Cloudflare for SaaS for own domains | `al-ummah-now-sites` |
-| [`apps/dev`](apps/dev/README.md) | [alummahnow.dev](https://alummahnow.dev) | Static Astro on Workers static assets: no Worker script, no bindings, no cookies | `al-ummah-now-dev` |
+| [`apps/dev`](apps/dev/README.md) | [alummahnow.dev](https://alummahnow.dev) | Static Astro on Workers static assets: no Worker script, no bindings, no cookies; `www.alummahnow.dev` redirects here from its own small Worker | `al-ummah-now-dev`, `al-ummah-now-dev-www` |
 | `packages/render` | Code both dynamic apps render with: themes, sealed cookies, embed URLs, markdown, HTML edge cache, the shared header | TypeScript source imported by relative path; nothing is built | — |
 
 Each app has QA and stage environments next to production (`-qa` and `-stage` Workers). Every site is in English and Arabic, right-to-left throughout, with light and dark modes. Each app's own README has the details; this one covers the workspace.
@@ -100,7 +100,7 @@ Playwright starts `wrangler dev` itself against the local stubs, so no CMS or au
 ```
 apps/www/            www.alummahnow.net (Astro, Cloudflare Worker): src/worker.ts, pages/[locale], lib/, i18n/, e2e/
 apps/sites/          scholar sites Worker: worker.ts, host → site, site pages, sitemaps, e2e/stub-api.ts
-apps/dev/            alummahnow.dev (static): pages/[lang], i18n, scripts/registry.ts, env-files.ts
+apps/dev/            alummahnow.dev (static): pages/[lang], i18n, scripts/registry.ts, env-files.ts, www-redirect/ (www → apex Worker)
 packages/render/     shared TypeScript: themes, nav, format.ts, markdown, html-cache, session, urls
 scripts/             check-committed-secrets.mjs, check-cookie-domains.mjs, scan-artifacts-for-secrets.py, release/
 docs/                security, media
@@ -118,7 +118,7 @@ Nothing is deployed by hand. Merging to `main` deploys QA only; a tag moves stag
   - `resolve`: a valid tag on `main`, else nothing deploys.
   - **www**: checks and one build → stage (`npm run check:secrets -- --env stage`, then `npm run release:promote -- --env stage`: upload the version, smoke it with 0 % traffic through a version override, move to 100 %, smoke; then Playwright against stage) → production (environment `production`, a tag-still-points-here guard, the same promote with automatic rollback, a smoke that includes apex → www, `release-result.json`, a rollback dry run).
   - **sites**: checks and build → stage (`wrangler deploy --env stage`, secrets check, smoke) → production (deploy, smoke, `wrangler rollback` on a failed smoke).
-  - **dev**: registry, checks, build and `check:dist` → stage (zone check, deploy, smoke) → production.
+  - **dev**: registry, checks, build and `check:dist` → stage (zone check, deploy, smoke) → production. The www → apex redirect Worker goes the same way in its own jobs.
 - **Rollback** (`rollback.yml`, manual): www's previous or a given version, then smoke. Locally `npm run release:rollback -- --env production [--to <version-id>] [--dry-run]` in `apps/www`.
 - **Dev site registry** (`dev-registry.yml`, every three hours and by hand): rebuilds alummahnow.dev from `main` for QA when the wiki's feature registry has moved; stage and production get it by re-running the latest tag's release job, so production still moves only from a tag.
 - **Local-stack bundle** (`local-stack-bundle.yml`, on every release tag): the prebuilt www Worker, its config and assets as a pre-release asset, which AlUmmahNow's local end-to-end stack downloads and verifies instead of checking this repository out.

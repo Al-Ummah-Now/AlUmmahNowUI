@@ -697,3 +697,97 @@ jobs:
             npx wrangler rollback -c wrangler.jsonc --message "auto-rollback after failed smoke (${GITHUB_SHA::7})" -y || true
             exit 1
           fi
+
+  # ---- www.alummahnow.dev → alummahnow.dev (apps/dev/www-redirect): a Worker of its own, so the dev site keeps
+  # no script, and its own jobs, so it never blocks or rolls back the site. dev-build runs its checks.
+  dev-www-stage:
+    name: Dev site www redirect stage (deploy, smoke)
+    needs: dev-build
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: apps/dev
+    timeout-minutes: 25
+    environment:
+      name: stage
+    outputs:
+      ready: ${{ steps.zone.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - run: npm ci
+        working-directory: .
+
+      - name: Zone ready?
+        id: zone
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npm run --silent zone:check
+
+      - name: Deploy to stage
+        if: steps.zone.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy -c www-redirect/wrangler.jsonc --env stage --message "release ${GITHUB_SHA::7}"
+
+      - name: Smoke (stage)
+        if: steps.zone.outputs.ready == 'true'
+        run: npm run release:smoke:www -- --env stage
+
+  dev-www-production:
+    name: Dev site www redirect production (deploy, smoke, roll back on failure)
+    needs: [resolve, dev-www-stage]
+    if: needs.resolve.outputs.production == 'true' && needs.dev-www-stage.outputs.ready == 'true'
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: apps/dev
+    timeout-minutes: 25
+    environment:
+      name: production
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Tag still points at this commit?
+        env:
+          TAG: ${{ needs.resolve.outputs.tag }}
+        run: |
+          now=$(git ls-remote origin "refs/tags/$TAG^{}" | cut -f1)
+          [ -n "$now" ] || now=$(git ls-remote origin "refs/tags/$TAG" | cut -f1)
+          if [ "$now" != "$GITHUB_SHA" ]; then
+            echo "::error::$TAG now points at '${now::7}', not ${GITHUB_SHA::7}; not deploying the dev site www redirect."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - run: npm ci
+        working-directory: .
+
+      - name: Deploy to production
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy -c www-redirect/wrangler.jsonc --message "release ${{ needs.resolve.outputs.tag }} (${GITHUB_SHA::7})"
+
+      # The very first deploy has no version to go back to; the rollback then does nothing
+      - name: Smoke (production), roll back on failure
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if ! npm run release:smoke:www -- --env production; then
+            echo "::error::dev site www redirect smoke failed: rolling back to the previous version"
+            npx wrangler rollback -c www-redirect/wrangler.jsonc --message "auto-rollback after failed smoke (${GITHUB_SHA::7})" -y || true
+            exit 1
+          fi

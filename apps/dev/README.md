@@ -7,6 +7,8 @@ Static Astro, English and Arabic (RTL), light and dark, using the Fanous Fawanee
 - **Hosting:** Cloudflare Workers static assets with no Worker script: no code runs per request, no bindings,
   no secrets, no cookies. `scripts/env-files.ts` writes `robots.txt`, `_headers` (CSP, noindex off production)
   and `_redirects` per environment onto the same build.
+- **www:** `www.alummahnow.dev` (and `www.qa`, `www.stage`) is a 301 to the apex from a separate small Worker,
+  `www-redirect/`, so the site itself keeps no script.
 - **Copy:** `src/i18n/en.ts` and `ar.ts` (same keys; `tests/i18n.test.ts`). Every claim comes from the code,
   the wiki or the owner's words, with its wiki source next to it. No numbers that aren't in the wiki.
 - **Contact:** links to the videos site's Contact form (`?topic=partnership|general`). No form here.
