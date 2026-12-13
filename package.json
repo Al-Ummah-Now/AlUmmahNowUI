@@ -17,6 +17,12 @@
   "overrides": {
     "esbuild": "^0.28.1",
     "ws": "8.23.0",
-    "cross-spawn": "^7.1.1"
+    "cross-spawn": "^7.1.1",
+    "css-select@6": {
+      "css-what": "^8.1.0"
+    },
+    "svgo@4": {
+      "css-what": "^8.1.0"
+    }
   }
 }
