@@ -205,3 +205,48 @@ jobs:
       - name: Smoke (qa)
         if: steps.zone.outputs.ready == 'true'
         run: npm run release:smoke -- --env qa
+
+  # www.qa.alummahnow.dev → qa.alummahnow.dev (apps/dev/www-redirect): a Worker of its own, so the dev site
+  # keeps no script, and a job of its own, so a new certificate being slow never fails the site's deploy.
+  dev-www:
+    name: Deploy dev site www redirect, smoke (QA)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: apps/dev
+    timeout-minutes: 25
+    concurrency:
+      group: dev-www-qa
+      cancel-in-progress: false
+    environment:
+      name: qa
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - run: npm ci
+        working-directory: .
+
+      - run: npm run check:config
+
+      - name: Zone ready?
+        id: zone
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npm run --silent zone:check
+
+      - name: Deploy to QA
+        if: steps.zone.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy -c www-redirect/wrangler.jsonc --env qa --message "qa ${GITHUB_SHA::7}"
+
+      - name: Smoke (qa)
+        if: steps.zone.outputs.ready == 'true'
+        run: npm run release:smoke:www -- --env qa

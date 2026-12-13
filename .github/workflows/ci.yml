@@ -208,11 +208,13 @@ jobs:
       - name: Build has every page the release smoke expects (en + ar)
         run: npm run check:dist
 
-      - name: Dry-run (production, stage, qa)
+      - name: Dry-run (production, stage, qa), the site and its www redirect
         run: |
-          npx wrangler deploy --dry-run -c wrangler.jsonc
-          npx wrangler deploy --dry-run -c wrangler.jsonc --env stage
-          npx wrangler deploy --dry-run -c wrangler.jsonc --env qa
+          for config in wrangler.jsonc www-redirect/wrangler.jsonc; do
+            npx wrangler deploy --dry-run -c "$config"
+            npx wrangler deploy --dry-run -c "$config" --env stage
+            npx wrangler deploy --dry-run -c "$config" --env qa
+          done
 
       - name: Install Playwright browsers
         uses: ./.github/actions/playwright-install

@@ -3,14 +3,15 @@
  * for builds that are never deployed. Only robots.txt and _headers depend on the environment
  * (scripts/env-files.ts); the HTML is identical everywhere and its canonical links always name
  * production, so QA and stage are exact previews that search engines are told to skip.
+ * `www` is the separate Worker that redirects the www host to `host` (www-redirect/).
  */
 export const ZONE = 'alummahnow.dev';
 export const PRODUCTION_ORIGIN = `https://${ZONE}`;
 
 export const ENVIRONMENTS = {
-  qa: { worker: 'al-ummah-now-dev-qa', host: `qa.${ZONE}`, indexable: false },
-  stage: { worker: 'al-ummah-now-dev-stage', host: `stage.${ZONE}`, indexable: false },
-  production: { worker: 'al-ummah-now-dev', host: ZONE, indexable: true },
+  qa: { worker: 'al-ummah-now-dev-qa', host: `qa.${ZONE}`, www: { worker: 'al-ummah-now-dev-www-qa', host: `www.qa.${ZONE}` }, indexable: false },
+  stage: { worker: 'al-ummah-now-dev-stage', host: `stage.${ZONE}`, www: { worker: 'al-ummah-now-dev-www-stage', host: `www.stage.${ZONE}` }, indexable: false },
+  production: { worker: 'al-ummah-now-dev', host: ZONE, www: { worker: 'al-ummah-now-dev-www', host: `www.${ZONE}` }, indexable: true },
 } as const;
 
 export type EnvName = keyof typeof ENVIRONMENTS;

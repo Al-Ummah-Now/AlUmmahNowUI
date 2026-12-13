@@ -2,7 +2,7 @@
 // on a request and requests to static assets are not billed as Worker invocations. Top level =
 // production; env.qa and env.stage below. Custom domains need the alummahnow.dev zone on this account
 // (apps/dev/docs/DOMAIN.md); until it is there, deploys skip (scripts/release/zone-check.ts).
-//   production  alummahnow.dev          (www.alummahnow.dev: a Redirect Rule, DOMAIN.md)
+//   production  alummahnow.dev          (www.alummahnow.dev redirects here: www-redirect/wrangler.jsonc)
 //   stage       stage.alummahnow.dev
 //   qa          qa.alummahnow.dev
 {

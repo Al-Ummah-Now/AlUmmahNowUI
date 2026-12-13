@@ -1,0 +1,27 @@
+// www.alummahnow.dev → alummahnow.dev, a 301 with the same path and query (worker.ts). Separate from
+// ../wrangler.jsonc so the dev site itself keeps no Worker script. Top level = production.
+// `wrangler deploy` creates each custom domain's DNS record and its own certificate, two-level names
+// like www.qa included (apps/dev/docs/DOMAIN.md §3), so there are no dashboard steps.
+{
+  "$schema": "../../../node_modules/wrangler/config-schema.json",
+  "name": "al-ummah-now-dev-www",
+  "main": "./worker.ts",
+  "compatibility_date": "2025-09-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "www.alummahnow.dev", "custom_domain": true }],
+  "env": {
+    "qa": {
+      "name": "al-ummah-now-dev-www-qa",
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [{ "pattern": "www.qa.alummahnow.dev", "custom_domain": true }]
+    },
+    "stage": {
+      "name": "al-ummah-now-dev-www-stage",
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [{ "pattern": "www.stage.alummahnow.dev", "custom_domain": true }]
+    }
+  }
+}
