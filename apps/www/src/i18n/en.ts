@@ -340,6 +340,13 @@ export const en = {
     status: 'Service status',
     rss: 'Articles feed (RSS)',
   },
+  versionPrompt: {
+    ready: 'A new version of Al Ummah Now is ready.',
+    reload: 'Reload',
+    later: 'Later',
+    unsavedTitle: 'Reload this page?',
+    unsavedBody: 'You have unsaved changes on this page. Reloading will clear them.',
+  },
 } as const;
 
 type Widen<T> = { [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };

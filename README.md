@@ -137,6 +137,12 @@ Deploy rules: production is released only by CI, only from `main`, only from a t
 
 There is no licence file in the repository, so the code is not licensed for reuse. Security reports go through GitHub's private vulnerability reporting; see [`SECURITY.md`](SECURITY.md).
 
+## Release notes & reload bar (`AUN-RELEASE-NOTES`)
+
+- After `production` succeeds in `.github/workflows/release.yml`, `publish-release-notes` runs `apps/www/scripts/release/publish-release-notes.ts publish` to attach schema-v1 `release-notes.json` (product `"www"`) and readable markdown to the tag's GitHub Release.
+- `.github/workflows/rollback.yml` (production, non-dry-run) runs `publish-release-notes.ts rollback` to mark the GitHub Release and `release-notes.json` as `rolled-back`.
+- `apps/www` embeds `APP_VERSION` at build time (`<meta name="app-version">`), serves an edge-cached `GET /version.json` (`Cache-Control: no-cache`, `Cloudflare-CDN-Cache-Control: public, max-age=60`, `ETag` / `304`, zero KV/CMS I/O), and shows the non-blocking Bunny-style reload bar (`apps/www/src/scripts/version-prompt.ts`) with **Reload** and **Later** (no "What's new" button for public visitors).
+
 ## Links
 
 - Al Ummah Now: [www.alummahnow.net](https://www.alummahnow.net) and [videos.alummahnow.net](https://videos.alummahnow.net)

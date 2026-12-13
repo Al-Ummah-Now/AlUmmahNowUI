@@ -115,7 +115,10 @@ jobs:
       # The Astro build is env-independent (env comes from vars at runtime):
       # the same dist/ is uploaded to stage and production.
       - name: Build
-        run: npm run build
+        env:
+          TAG: ${{ needs.resolve.outputs.tag }}
+        run: |
+          APP_VERSION="${TAG:-${GITHUB_SHA::7}}" npm run build
 
       - name: Dry-run bundles per env
         run: |
@@ -297,6 +300,41 @@ jobs:
           path: apps/www/release-result.json
           if-no-files-found: ignore
           retention-days: 90
+
+  # AUN-RELEASE-NOTES §1: publish release-notes.json and readable markdown on the tag's GitHub
+  # release only after production has succeeded (never on stage-only runs or failed promotes).
+  publish-release-notes:
+    name: Publish release notes
+    needs: [resolve, production]
+    if: needs.resolve.outputs.production == 'true'
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: apps/www
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-result
+          path: apps/www
+
+      - name: Generate and publish release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.resolve.outputs.tag }}
+        run: node --experimental-strip-types --no-warnings scripts/release/publish-release-notes.ts publish --tag "$TAG" --result release-result.json
 
   # ---- The scholar sites Worker (apps/sites, wiki AUN-SCHOLAR-SITES). Its own build, deploy and
   # smoke, so a sites failure never blocks or rolls back www, and the reverse. Stage first; production

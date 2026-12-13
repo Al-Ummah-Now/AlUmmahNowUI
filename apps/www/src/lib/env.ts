@@ -34,6 +34,8 @@ export interface WwwEnv extends WellKnownEnv {
   ASSETS?: ServiceBinding;
   /** 64 hex chars; encrypts the session and sign-in cookies. */
   SESSION_SECRET?: string;
+  /** Optional build version override (tests / local dev). */
+  APP_VERSION?: string;
   CF_VERSION_METADATA?: { id: string; tag?: string; timestamp?: string };
 }
 
@@ -53,8 +55,22 @@ export interface Config {
   adminApiUrl: string;
   isProduction: boolean;
   version: string;
+  /** Build version for the "New version" reload bar (tag on release, short SHA on QA/stage, else CF version id). */
+  appVersion?: string;
   /** SESSION_SECRET is valid: sign-in works. Otherwise Sign in, the account probe and /auth/login|callback don't exist. */
   signIn: boolean;
+}
+
+declare const __APP_VERSION__: string | undefined;
+
+export function buildVersion(env: Pick<WwwEnv, 'APP_VERSION' | 'CF_VERSION_METADATA'>): string {
+  const override = env.APP_VERSION?.trim();
+  if (override) return override;
+  const defined = typeof __APP_VERSION__ === 'string' && __APP_VERSION__.trim() && __APP_VERSION__ !== 'dev' ? __APP_VERSION__.trim() : '';
+  if (defined) return defined;
+  const cfId = env.CF_VERSION_METADATA?.id?.trim();
+  if (cfId) return cfId;
+  return 'dev';
 }
 
 const trim = (url: string) => url.replace(/\/+$/, '');
@@ -73,6 +89,7 @@ export function config(env: WwwEnv): Config {
     adminApiUrl: trim(env.ADMIN_API_URL || ''),
     isProduction: appEnv === 'production',
     version: env.CF_VERSION_METADATA?.id || 'dev',
+    appVersion: buildVersion(env),
     signIn: isValidSecret(env.SESSION_SECRET),
   };
 }

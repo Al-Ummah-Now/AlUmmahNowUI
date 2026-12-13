@@ -25,6 +25,29 @@ export function apexRedirect(requestUrl: string, siteUrl: string): Response | nu
 }
 
 /**
+ * Tiny edge-cached version response for the "New version" reload bar (AUN-RELEASE-NOTES §5).
+ * Served directly by the edge worker with zero KV/CMS I/O, cached 60 s at Cloudflare CDN so
+ * periodic client polls stay virtually free while deployments propagate within a minute.
+ */
+export function versionResponse(request: Request, appVersion: string): Response | null {
+  const url = new URL(request.url);
+  if (url.pathname !== '/version.json' || (request.method !== 'GET' && request.method !== 'HEAD')) return null;
+  const etag = `"${appVersion.replace(/"/g, '')}"`;
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-cache',
+    'Cloudflare-CDN-Cache-Control': 'public, max-age=60',
+    ETag: etag,
+    'X-Content-Type-Options': 'nosniff',
+  };
+  if (request.headers.get('If-None-Match') === etag) {
+    return new Response(null, { status: 304, headers });
+  }
+  const body = request.method === 'HEAD' ? null : JSON.stringify({ version: appVersion, app: 'www' });
+  return new Response(body, { status: 200, headers });
+}
+
+/**
  * The News section is now Articles: `/{l}/news/…` → 301 `/{l}/articles/…`, query kept. Runs
  * before Astro and the HTML cache, so old links, bookmarks and search results keep working.
  */

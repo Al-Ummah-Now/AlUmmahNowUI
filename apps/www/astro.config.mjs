@@ -22,6 +22,9 @@ export default defineConfig({
   devToolbar: { enabled: false },
   vite: {
     plugins: [tailwindcss()],
+    define: {
+      __APP_VERSION__: JSON.stringify(process.env.APP_VERSION || ''),
+    },
     build: {
       // CSP has no 'unsafe-inline': never inline scripts or assets as data: URIs
       assetsInlineLimit: 0,
