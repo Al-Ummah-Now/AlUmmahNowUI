@@ -71,10 +71,54 @@ export interface MergedPull {
   files: string[];
   labels?: string[];
   security?: boolean;
+  author?: string;
 }
 
 export const UI_REPO = 'AlUmmahNowUI';
 export const UI_REPO_URL = `https://github.com/Al-Ummah-Now/${UI_REPO}`;
+
+const DEPENDABOT_RE = /^(?:app\/)?dependabot(?:\[bot\])?$/i;
+
+export function isDependabotAuthor(author: string | undefined | null): boolean {
+  return Boolean(author && DEPENDABOT_RE.test(author.trim()));
+}
+
+/** Strip HTML comments (such as PR template guidance) before parsing Release note lines. */
+export function stripHtmlComments(raw: string): string {
+  let s = raw;
+  for (;;) {
+    const start = s.indexOf('<!--');
+    if (start < 0) break;
+    const end = s.indexOf('-->', start + 4);
+    if (end < 0) {
+      s = s.slice(0, start);
+      break;
+    }
+    s = s.slice(0, start) + s.slice(end + 3);
+  }
+  return s;
+}
+
+export type ParsedPrReleaseNote =
+  | { kind: 'none' }
+  | { kind: 'note'; en: string; ar: string }
+  | { kind: 'missing'; en?: string; ar?: string };
+
+export function parseReleaseNoteLines(rawBody: string): ParsedPrReleaseNote {
+  const body = stripHtmlComments(rawBody || '');
+  const enRaw =
+    body.match(/^[ \t]*Release note\s*\(en\):\s*(.+)$/im)?.[1]?.trim() ??
+    body.match(/^[ \t]*Release note:\s*(.+)$/im)?.[1]?.trim() ??
+    '';
+  if (/^none$/i.test(enRaw)) {
+    return { kind: 'none' };
+  }
+  const arRaw = body.match(/^[ \t]*Release note\s*\(ar\):\s*(.+)$/im)?.[1]?.trim() ?? '';
+  if (enRaw && arRaw) {
+    return { kind: 'note', en: enRaw, ar: arRaw };
+  }
+  return { kind: 'missing', ...(enRaw ? { en: enRaw } : {}), ...(arRaw ? { ar: arRaw } : {}) };
+}
 
 const EASTERN_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 
@@ -145,25 +189,50 @@ export function isValidArabicSentence(text: string): boolean {
   return true;
 }
 
-export function highlightFromPull(pull: MergedPull): ReleaseHighlight {
+interface CandidateHighlight {
+  highlight: ReleaseHighlight;
+  curated: boolean;
+}
+
+const KIND_PRIORITY: Record<HighlightKind, number> = {
+  new: 0,
+  improved: 1,
+  fixed: 2,
+  security: 3,
+};
+
+export function highlightFromPull(pull: MergedPull): ReleaseHighlight | null {
+  return candidateHighlightFromPull(pull)?.highlight ?? null;
+}
+
+function candidateHighlightFromPull(pull: MergedPull): CandidateHighlight | null {
   if (isSecurityPull(pull)) {
-    return { en: FALLBACK_COPY.security.en, ar: FALLBACK_COPY.security.ar, kind: 'security' };
+    return { highlight: { en: FALLBACK_COPY.security.en, ar: FALLBACK_COPY.security.ar, kind: 'security' }, curated: true };
   }
+  if (isDependabotAuthor(pull.author)) {
+    return null;
+  }
+  const parsed = parseReleaseNoteLines(pull.body);
+  if (parsed.kind === 'none') {
+    return null;
+  }
+
   const kind: HighlightKind = /^feat(?:\([^)]*\))?!?:/i.test(pull.title.trim())
     ? 'new'
     : /^fix(?:\([^)]*\))?!?:/i.test(pull.title.trim())
       ? 'fixed'
       : 'improved';
 
-  const noteEn =
-    pull.body.match(/^Release note\s*\(en\):\s*(.+)$/im)?.[1] ??
-    pull.body.match(/^Release note:\s*(.+)$/im)?.[1] ??
-    pull.title;
-  const noteAr = pull.body.match(/^Release note\s*\(ar\):\s*(.+)$/im)?.[1];
+  if (parsed.kind === 'note') {
+    const en = cleanEnglishNote(parsed.en);
+    if (en && isValidArabicSentence(parsed.ar)) {
+      return { highlight: { en, ar: parsed.ar.trim(), kind }, curated: true };
+    }
+  }
 
-  const en = cleanEnglishNote(noteEn) || FALLBACK_COPY[kind].en;
-  const ar = noteAr && isValidArabicSentence(noteAr) ? noteAr.trim() : FALLBACK_COPY[kind].ar;
-  return { en, ar, kind };
+  const enFallback = cleanEnglishNote(parsed.kind === 'missing' && parsed.en ? parsed.en : pull.title) || FALLBACK_COPY[kind].en;
+  const arFallback = parsed.kind === 'missing' && parsed.ar && isValidArabicSentence(parsed.ar) ? parsed.ar.trim() : FALLBACK_COPY[kind].ar;
+  return { highlight: { en: enFallback, ar: arFallback, kind }, curated: false };
 }
 
 function dedupeHighlights(items: ReleaseHighlight[]): ReleaseHighlight[] {
@@ -178,6 +247,14 @@ function dedupeHighlights(items: ReleaseHighlight[]): ReleaseHighlight[] {
   return out;
 }
 
+function selectHighlights(candidates: CandidateHighlight[]): ReleaseHighlight[] {
+  const curated = candidates.filter((c) => c.curated).map((c) => c.highlight);
+  // Never mix generic fallback sentences when curated user-facing notes exist
+  const chosen = curated.length > 0 ? curated : candidates.map((c) => c.highlight);
+  const sorted = [...chosen].sort((a, b) => KIND_PRIORITY[a.kind] - KIND_PRIORITY[b.kind]);
+  return dedupeHighlights(sorted);
+}
+
 function summarize(highlights: ReleaseHighlight[]): LocalizedText {
   if (highlights.length === 0) {
     return {
@@ -188,13 +265,20 @@ function summarize(highlights: ReleaseHighlight[]): LocalizedText {
   if (highlights.length === 1) {
     return { en: highlights[0]!.en, ar: highlights[0]!.ar };
   }
-  const lead = highlights.find((h) => h.kind !== 'security') ?? highlights[0]!;
-  const enPrefix = `This release includes ${highlights.length} updates for the public site.`;
-  const arPrefix =
+  const lead = highlights.find((h) => h.kind === 'new') ?? highlights.find((h) => h.kind !== 'security') ?? highlights[0]!;
+  const second = highlights.find((h) => h !== lead && h.kind !== 'security');
+  if (second && highlights.length === 2) {
+    return {
+      en: `${lead.en} ${second.en}`,
+      ar: `${lead.ar} ${second.ar}`,
+    };
+  }
+  const enSuffix = `This release includes ${highlights.length} updates for the public site.`;
+  const arSuffix =
     highlights.length === 2
       ? 'يتضمن هذا الإصدار تحديثين في الموقع العام.'
       : `يتضمن هذا الإصدار ${arabicChangeCount(highlights.length)} في الموقع العام.`;
-  return { en: `${enPrefix} ${lead.en}`, ar: `${arPrefix} ${lead.ar}` };
+  return { en: `${lead.en} ${enSuffix}`, ar: `${lead.ar} ${arSuffix}` };
 }
 
 export function buildUiReleaseNotes(input: {
@@ -205,7 +289,7 @@ export function buildUiReleaseNotes(input: {
   deployed: ReleaseDeployedItem[];
 }): ReleaseNotesDocument {
   const technical: ReleaseTechnicalItem[] = [];
-  const rawHighlights: ReleaseHighlight[] = [];
+  const candidates: CandidateHighlight[] = [];
 
   for (const pull of input.pulls) {
     const files = pull.files.length ? pull.files : ['apps/www/'];
@@ -218,10 +302,11 @@ export function buildUiReleaseNotes(input: {
       url: `${UI_REPO_URL}/pull/${pull.number}`,
       area: areas.join(', '),
     });
-    rawHighlights.push(highlightFromPull(pull));
+    const candidate = candidateHighlightFromPull(pull);
+    if (candidate) candidates.push(candidate);
   }
 
-  const highlights = dedupeHighlights(rawHighlights);
+  const highlights = selectHighlights(candidates);
 
   return {
     schema: 1,

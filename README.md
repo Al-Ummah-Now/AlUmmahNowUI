@@ -139,8 +139,10 @@ There is no licence file in the repository, so the code is not licensed for reus
 
 ## Release notes & reload bar (`AUN-RELEASE-NOTES`)
 
-- After `production` succeeds in `.github/workflows/release.yml`, `publish-release-notes` runs `apps/www/scripts/release/publish-release-notes.ts publish` to attach schema-v1 `release-notes.json` (product `"www"`) and readable markdown to the tag's GitHub Release.
+- `.github/workflows/release-note-check.yml` (`apps/www/scripts/release/check-pr-release-note.ts`) runs on every PR (`opened`, `edited`, `synchronize`, `reopened`) and requires `Release note: <plain English>` + `Release note (ar): <plain Arabic>` (or `Release note: none` for internal-only changes; Dependabot counts as `none`) whenever product code changes.
+- After `production` succeeds in `.github/workflows/release.yml`, `publish-release-notes` runs `apps/www/scripts/release/publish-release-notes.ts publish` to attach schema-v1 `release-notes.json` (product `"www"`) and readable markdown to the tag's GitHub Release (skipping `none` and Dependabot PRs, preferring user-facing `feat` notes).
 - `.github/workflows/rollback.yml` (production, non-dry-run) runs `publish-release-notes.ts rollback` to mark the GitHub Release and `release-notes.json` as `rolled-back`.
+- Historical `AlUmmahNowUI` releases prior to `release-notes.json` are backfilled with bilingual summaries and highlights in `AlUmmahNowCMS` (`src/lib/release-notes/history.json`).
 - `apps/www` embeds `APP_VERSION` at build time (`<meta name="app-version">`), serves an edge-cached `GET /version.json` (`Cache-Control: no-cache`, `Cloudflare-CDN-Cache-Control: public, max-age=60`, `ETag` / `304`, zero KV/CMS I/O), and shows the non-blocking Bunny-style reload bar (`apps/www/src/scripts/version-prompt.ts`) with **Reload** and **Later** (no "What's new" button for public visitors).
 
 ## Links
