@@ -40,7 +40,7 @@
     // Production trusts Play-signed builds only: never the CI pre-release key (that one is on QA and stage).
     "APPLE_TEAM_ID": "",
     "APPLE_WEBCREDENTIALS_BUNDLE_IDS": "net.alummahnow.studio,net.alummahnow.studio.mac,net.alummahnow.admin,net.alummahnow.admin.mac",
-    "ANDROID_APP_CERTS": "{}"
+    "ANDROID_APP_CERTS": "{\"net.alummahnow.studio\": [\"63:C1:67:17:E0:CE:E2:F6:CD:26:CC:58:FB:5A:82:15:4F:02:EF:79:84:29:EC:E4:AB:34:B6:34:AA:CF:BA:60\"]}"
   },
   "services": [{ "binding": "CMS", "service": "al-ummah-now-cms" }],
   // The videos admin API's internal key: the newsletter form and pages (src/lib/newsletter.ts). Not inherited: each env repeats it.
