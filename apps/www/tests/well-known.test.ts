@@ -43,7 +43,7 @@ describe('passkey domain files', () => {
     });
     expect(assetLinks({ ANDROID_APP_CERTS: certs })).toEqual([
       {
-        relation: ['delegate_permission/common.get_login_creds'],
+        relation: ['delegate_permission/common.handle_all_urls', 'delegate_permission/common.get_login_creds'],
         target: { namespace: 'android_app', package_name: 'net.alummahnow.studio', sha256_cert_fingerprints: [FP] },
       },
     ]);
@@ -108,7 +108,7 @@ describe('passkey domain files', () => {
         'ZYXWV98765.net.alummahnow.admin.extra',
       ]);
       expect(assetLinks(merged)).toEqual([
-        { relation: ['delegate_permission/common.get_login_creds'], target: { namespace: 'android_app', package_name: 'net.alummahnow.studio', sha256_cert_fingerprints: [FP, ADMIN_FP] } },
+        { relation: ['delegate_permission/common.handle_all_urls', 'delegate_permission/common.get_login_creds'], target: { namespace: 'android_app', package_name: 'net.alummahnow.studio', sha256_cert_fingerprints: [FP, ADMIN_FP] } },
       ]);
       // An invalid Team ID in the admin keeps the var
       expect(withMobileApps({ ...vars, APPLE_TEAM_ID: 'ABCDE12345' }, { apple: { teamId: 'bad' } }).APPLE_TEAM_ID).toBe('ABCDE12345');

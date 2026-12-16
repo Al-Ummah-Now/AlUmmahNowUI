@@ -5,7 +5,7 @@
  * stage.alummahnow.net), so Apple and Google fetch these two files from it:
  *
  *   /.well-known/apple-app-site-association  webcredentials.apps = "<team id>.<bundle id>"
- *   /.well-known/assetlinks.json             delegate_permission/common.get_login_creds per Android app
+ *   /.well-known/assetlinks.json             handle_all_urls + get_login_creds per Android app
  *
  * Answered before the apex → www redirect (Apple never follows redirects), 200 JSON on every host.
  * Values come from vars, merged with videos admin → Mobile apps (admin-api `/public/mobile-apps`,
@@ -55,7 +55,7 @@ export interface AssetStatement {
   target: { namespace: 'android_app'; package_name: string; sha256_cert_fingerprints: string[] };
 }
 
-/** One get_login_creds statement per Android app that has at least one valid fingerprint. */
+/** One statement per Android app (handle_all_urls + get_login_creds: password managers such as 1Password and Bitwarden check handle_all_urls before offering a passkey to an app; no app claims links on this host, so it opens no links) that has at least one valid fingerprint. */
 export function assetLinks(env: WellKnownEnv): AssetStatement[] {
   if (!env.ANDROID_APP_CERTS) return [];
   let parsed: unknown;
@@ -72,7 +72,7 @@ export function assetLinks(env: WellKnownEnv): AssetStatement[] {
     const fingerprints = [...new Set(list.map(normaliseFingerprint).filter((f): f is string => !!f))];
     if (!fingerprints.length) continue;
     statements.push({
-      relation: ['delegate_permission/common.get_login_creds'],
+      relation: ['delegate_permission/common.handle_all_urls', 'delegate_permission/common.get_login_creds'],
       target: { namespace: 'android_app', package_name: pkg, sha256_cert_fingerprints: fingerprints },
     });
   }
