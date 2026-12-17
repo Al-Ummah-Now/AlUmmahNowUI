@@ -37,10 +37,12 @@
     "ADMIN_API_URL": "https://admin.api.alummahnow.net",
     // Passkey domain files (src/lib/well-known.ts). APPLE_TEAM_ID: the owner's Apple Developer Team ID (empty: no Apple apps listed).
     // ANDROID_APP_CERTS: same value as AlUmmahNowAuth's; add each Play app-signing and upload key SHA-256 per package.
+    // Play signs with more than one key: list every signer AlUmmahNowAndroid's "Play signing certificates" workflow prints
+    // (V3.0, which current phones install with, and V3.2 for Android 17+).
     // Production trusts Play-signed builds only: never the CI pre-release key (that one is on QA and stage).
     "APPLE_TEAM_ID": "",
     "APPLE_WEBCREDENTIALS_BUNDLE_IDS": "net.alummahnow.studio,net.alummahnow.studio.mac,net.alummahnow.admin,net.alummahnow.admin.mac",
-    "ANDROID_APP_CERTS": "{\"net.alummahnow.studio\": [\"63:C1:67:17:E0:CE:E2:F6:CD:26:CC:58:FB:5A:82:15:4F:02:EF:79:84:29:EC:E4:AB:34:B6:34:AA:CF:BA:60\", \"2F:92:0B:B9:04:55:17:A8:12:13:9D:CB:E5:A7:63:81:7C:2C:5F:35:AC:A7:AC:F9:DA:9D:12:20:6C:E7:6A:FA\"]}"
+    "ANDROID_APP_CERTS": "{\"net.alummahnow.studio\": [\"86:C2:CC:5D:AB:07:31:A3:94:22:47:E6:A2:40:92:8E:75:3E:F6:4E:2B:FF:16:BF:0E:9A:68:E6:14:49:C9:54\", \"63:C1:67:17:E0:CE:E2:F6:CD:26:CC:58:FB:5A:82:15:4F:02:EF:79:84:29:EC:E4:AB:34:B6:34:AA:CF:BA:60\", \"2F:92:0B:B9:04:55:17:A8:12:13:9D:CB:E5:A7:63:81:7C:2C:5F:35:AC:A7:AC:F9:DA:9D:12:20:6C:E7:6A:FA\"]}"
   },
   "services": [{ "binding": "CMS", "service": "al-ummah-now-cms" }],
   // The videos admin API's internal key: the newsletter form and pages (src/lib/newsletter.ts). Not inherited: each env repeats it.
