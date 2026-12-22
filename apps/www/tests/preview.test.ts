@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { applySecurityHeaders, contentSecurityPolicy, isCacheableRequest, withHtmlCache } from '../src/lib/edge';
 import { config } from '../src/lib/env';
-import { enterPreview, loadPreview, minutesLeft, parsePreview, previewCookieName, readClaims, type FetchPreview } from '../src/lib/preview';
+import { enterPreview, loadHomePreview, loadPreview, minutesLeft, parseHomePreview, parsePreview, previewCookieName, readClaims, type FetchPreview } from '../src/lib/preview';
 import { MODE_SCRIPT_HASH } from '../src/lib/theme-mode';
+import { post } from './feed-fixture';
 import { MemoryCache } from './helpers';
 
 const NOW = 1_800_000_000;
@@ -13,6 +14,8 @@ const prod = config({ APP_ENV: 'production', SITE_URL: 'https://www.alummahnow.n
 
 const page = { slug: 'about', locale: 'en', title: 'About', summary: null, body: 'Hi', seo_title: null, seo_description: null, cover: null, published_at: '2026-11-01T00:00:00.000Z', updated_at: '2026-11-01T00:00:00.000Z', alternates: [] };
 const okBody = { kind: 'page', id: 7, status: 'draft', expires_at: new Date((NOW + 1800) * 1000).toISOString(), edit_url: 'https://cms.qa.alummahnow.net/pages/7', content: page };
+const draft = { ...post(5, '2026-11-02T00:00:00.000Z'), draft: true };
+const homeBody = { kind: 'home', locale: 'en', expires_at: okBody.expires_at, edit_url: 'https://cms.qa.alummahnow.net/timeline?locale=en', timeline: { pinned: [], items: [draft], next: '1793577600000-p5' } };
 
 describe('preview links', () => {
   it('reads kind, id and exp from a well-formed token, nothing else', () => {
@@ -42,6 +45,16 @@ describe('preview links', () => {
     const old = enterPreview(new URL(`https://www.qa.alummahnow.net/preview?token=${token({ k: 'pages', id: 1, exp: NOW - 1 })}`), NOW);
     expect(old.headers.get('Location')).toBe('/preview/expired');
     expect(old.headers.get('Set-Cookie')).toBeNull();
+  });
+
+  it('a home link is one language: its own cookie and address', () => {
+    const claims = { k: 'home', id: 'ar', iat: NOW, exp: NOW + 1800 };
+    expect(readClaims(token(claims))).toEqual({ k: 'home', id: 'ar', exp: NOW + 1800 });
+    for (const id of ['fr', '', 1, null, 'en/../..']) expect(readClaims(token({ ...claims, id }))).toBeNull();
+    expect(readClaims(token({ k: 'pages', id: 'en', exp: NOW }))).toBeNull();
+    const res = enterPreview(new URL(`https://www.qa.alummahnow.net/preview?token=${token(claims)}`), NOW);
+    expect(res.headers.get('Location')).toBe('/preview/home/ar');
+    expect(res.headers.get('Set-Cookie')).toBe(`__Host-aun_preview_home_ar=${token(claims)}; Path=/; Max-Age=1800; HttpOnly; Secure; SameSite=Lax`);
   });
 
   it('caps the cookie at an hour even if a payload claims more (the CMS decides validity anyway)', () => {
@@ -74,7 +87,39 @@ describe('loading a preview', () => {
     expect(await loadPreview(async () => new Response('<html>', { status: 200 }), 'pages', 7, 't')).toEqual({ state: 'unavailable' });
     expect(await loadPreview(async () => { throw new Error('down'); }, 'pages', 7, 't')).toEqual({ state: 'unavailable' });
     const slow: FetchPreview = (_p, _t, signal) => new Promise((_, reject) => signal.addEventListener('abort', () => reject(new Error('aborted'))));
-    expect(await loadPreview(slow, 'pages', 7, 't', 10)).toEqual({ state: 'unavailable' });
+    expect(await loadPreview(slow, 'pages', 7, 't', { timeoutMs: 10 })).toEqual({ state: 'unavailable' });
+  });
+
+  it('the home: its own path, its drafts, and "Load more" through the preview', async () => {
+    const seen: string[] = [];
+    const f: FetchPreview = async (path, t) => {
+      seen.push(`${path} ${t}`);
+      return Response.json(homeBody);
+    };
+    const r = await loadHomePreview(f, 'en', 'tok');
+    expect(r).toEqual({ state: 'ok', data: { expiresAt: homeBody.expires_at, editUrl: homeBody.edit_url, timeline: { pinned: [], items: [draft], nextHref: '/preview/home/en?before=1793577600000-p5' } } });
+    await loadHomePreview(f, 'en', 'tok', '1793577600000-p5');
+    expect(seen).toEqual(['/home/en tok', '/home/en?before=1793577600000-p5 tok']);
+    expect(await loadHomePreview(f, 'en', null)).toEqual({ state: 'expired' });
+    expect(await loadHomePreview(answer(401, { error: 'invalid_token' }), 'en', 't')).toEqual({ state: 'invalid' });
+    // Never the other language's timeline, nor a malformed one
+    expect(parseHomePreview('ar', homeBody)).toBeNull();
+    expect(parseHomePreview('en', { ...homeBody, edit_url: 'javascript:alert(1)' })).toBeNull();
+    expect(parseHomePreview('en', { ...homeBody, timeline: { pinned: [], items: [{ key: 'x' }], next: null } })).toBeNull();
+  });
+
+  it('a curated page comes with its list; an older CMS sends none and the page previews alone', async () => {
+    const list = { pinned: [], items: [draft], page_number: 2, pages: 3, total: 41 };
+    let path = '';
+    const f: FetchPreview = async (p) => {
+      path = p;
+      return Response.json({ ...okBody, list });
+    };
+    const r = await loadPreview(f, 'pages', 7, 't', { page: 2 });
+    expect(path).toBe('/pages/7?page=2');
+    expect(r).toMatchObject({ state: 'ok', data: { kind: 'page', list: { items: [draft], page: 2, pages: 3, total: 41 } } });
+    expect(parsePreview('pages', okBody)).not.toHaveProperty('list');
+    expect(parsePreview('pages', { ...okBody, list: { ...list, items: 'x' } })).toBeNull();
   });
 
   it('accepts a scheduled row (published with a go-live time ahead) and rejects unknown states', () => {
@@ -113,6 +158,8 @@ describe('preview responses at the edge', () => {
   it('the HTML edge cache never stores or serves a preview', async () => {
     expect(isCacheableRequest(new Request('https://www.qa.alummahnow.net/preview/pages/7'))).toBe(false);
     expect(isCacheableRequest(new Request('https://www.qa.alummahnow.net/preview?token=x'))).toBe(false);
+    expect(isCacheableRequest(new Request('https://www.qa.alummahnow.net/preview/home/en'))).toBe(false);
+    expect(isCacheableRequest(new Request('https://www.qa.alummahnow.net/preview/home/en?before=1793577600000-p5'))).toBe(false);
     const cache = new MemoryCache();
     let renders = 0;
     const render = async () => {

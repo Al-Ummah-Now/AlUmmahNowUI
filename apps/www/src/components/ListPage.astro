@@ -7,7 +7,7 @@ import { formatNumber } from '../../../../packages/render/src/format';
  *
  * Slots: `actions` (under the intro, e.g. "Explore all videos") and `empty` (the zero-items
  * state; the default says the list is empty, or points at the other language's list when that has
- * items).
+ * items). `banner` and `preview`: the draft preview (src/pages/preview/[kind]/[id].astro), never indexed.
  */
 import Icon from './Icon.astro';
 import Timeline from './Timeline.astro';
@@ -35,8 +35,9 @@ interface Props {
   /** A missing translation: the notice above the content, and the list's own language. */
   notice?: string | null;
   contentLocale?: Locale;
+  preview?: boolean;
 }
-const { cfg, locale, nav, settings, view, path, alternates, otherHref = null, notice = null, contentLocale } = Astro.props;
+const { cfg, locale, nav, settings, view, path, alternates, otherHref = null, notice = null, contentLocale, preview = false } = Astro.props;
 const t = strings(locale);
 const now = new Date();
 const all = [...view.pinned, ...view.items];
@@ -44,7 +45,7 @@ const empty = all.length === 0;
 const pageOf = (page: number, pages: number) => fmt(t.articles.pageOf, { page, pages }, locale);
 const description = view.seoDescription || view.summary || (cfg.signIn ? t.meta.defaultDescription : t.meta.watchDescription);
 // An ItemList of the listed videos (their watch pages carry the VideoObject)
-const jsonLd = [
+const jsonLd = preview ? [] : [
   itemListLd(
     cfg,
     all.flatMap((it) => (it.type === 'video' && it.video?.kind === 'video' ? [feedVideoItem(it.video, locale, t.timeline.video, now.getTime(), cfg.videosWebUrl)] : [])),
@@ -55,7 +56,8 @@ const numbers = pageNumbers(view.page, view.pages);
 const href = (n: number) => `${path}${pageQuery(n)}`;
 const other = otherLocale(locale);
 ---
-<BaseLayout cfg={cfg} locale={locale} title={listTitle(view, pageOf)} description={description} alternates={alternates} nav={nav} settings={settings} jsonLd={jsonLd} notice={notice} contentLocale={contentLocale}>
+<BaseLayout cfg={cfg} locale={locale} title={preview ? `${t.preview.label}: ${listTitle(view, pageOf)}` : listTitle(view, pageOf)} description={description} alternates={alternates} nav={nav} settings={settings} jsonLd={jsonLd} notice={notice} contentLocale={contentLocale} noindex={preview}>
+  <slot name="banner" slot="banner" />
   <div class="page-head">
     <div class="wrap">
       <h1>{view.title}</h1>

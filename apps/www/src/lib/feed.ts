@@ -75,6 +75,8 @@ export interface FeedItem {
   pinned: boolean;
   post?: FeedPost;
   video?: FeedVideo & { title_override: string | null };
+  /** Only in a preview (src/lib/preview.ts): not on the site until it is published in the CMS. */
+  draft?: true;
 }
 
 export interface WeekPtr { week: string; build: string }

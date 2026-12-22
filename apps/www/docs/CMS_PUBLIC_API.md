@@ -239,12 +239,14 @@ image is ever resized inside a request.
 ## Preview API (not public) — `/api/preview/v1`
 
 Draft preview on www (issue #9). **Not** part of the public API above: `/api/public/v1` still serves
-published rows only, with or without a token. www calls this server-side through the same service
-binding, never from a browser (no CORS headers).
+published rows only, with or without a token, and never a draft of the home timeline or of a list. www
+calls this server-side through the same service binding, never from a browser (no CORS headers).
 
 | GET | Header | Response |
 |---|---|---|
 | `/api/preview/v1/:kind/:id` (`kind`: `pages` \| `posts`) | `Authorization: Bearer <token>` | `PreviewResponse`; 401 `{ error: 'invalid_token' \| 'expired_token' }`; 404 `{ error: 'not_found' }` (row deleted) |
+| `/api/preview/v1/pages/:id?page` | the same | the same, with `list` when the page is a curated list; `page` as in "List pages" |
+| `/api/preview/v1/home/:locale?before` (`en` \| `ar`) | the same | `HomePreviewResponse`; 401 as above; 400 for a bad cursor |
 
 ```ts
 interface PreviewResponse {
@@ -255,21 +257,38 @@ interface PreviewResponse {
   edit_url: string;              // the row in the CMS editor
   content: Page | Post;          // exactly the public shapes above; alternates are published rows only;
                                  // published_at falls back to created_at for a never-published draft
+  list?: { pinned: PreviewItem[]; items: PreviewItem[]; page_number: number; pages: number; total: number };
+                                 // curated pages only: the list with its drafts in their places
 }
+
+interface HomePreviewResponse {
+  kind: 'home';
+  locale: Locale;
+  expires_at: string;
+  edit_url: string;              // the Timeline screen, in this language
+  timeline: { pinned: PreviewItem[]; items: PreviewItem[]; next: string | null };
+                                 // as GET /timeline (20 items; pinned on the first page only), drafts in their places
+}
+type PreviewItem = TimelineItem & { draft?: true };   // draft: not on the site; absent on published items
 ```
+
+A draft whose post is not live yet (scheduled, unpublished) or whose video is not public is left out:
+publishing it would not show it either.
 
 Every response: `Cache-Control: private, no-store`, `X-Robots-Tag: noindex, nofollow`,
 `Referrer-Policy: no-referrer`.
 
 **Tokens** (`src/lib/preview.ts`): `v1.<base64url(payload)>.<base64url(HMAC-SHA256)>`, payload
-`{ k: 'pages' | 'posts', id, iat, exp }` (seconds), valid 30 minutes, bound to one row (a token for
-another row or kind is `invalid_token`). Minted only by `GET /preview/:kind/:id` on the CMS, behind
-the staff session gate (admin or editor; anyone else has no CMS session), which answers
+`{ k: 'pages' | 'posts', id, iat, exp }` or `{ k: 'home', id: 'en' | 'ar', iat, exp }` (seconds), valid
+30 minutes, bound to one target (a token for another row, kind or language is `invalid_token`). Minted
+only by `GET /preview/:kind/:id` and `GET /preview/home/:locale` on the CMS, behind the staff session gate
+(home: admins and editors; writers only for their own posts), which answers
 `303 → {WWW_URL}/preview?token=…`. The HMAC key is derived from `BKND_JWT_SECRET`
 (`HMAC-SHA256(BKND_JWT_SECRET, "al-ummah-now/cms/preview-token/v1")`): no extra secret, and a preview
 signature can never stand in for a session one. Rotating `BKND_JWT_SECRET` ends open preview links.
 www reads `k`/`id`/`exp` from the payload only to name its cookie; the CMS checks the signature on
-every render, so a token can't be stretched or moved to another row.
+every render, so a token can't be stretched or moved to another row. A www without the home preview
+answers a home token with its "This preview link doesn't work" page.
 
 ## Home timeline feed (Workers KV)
 

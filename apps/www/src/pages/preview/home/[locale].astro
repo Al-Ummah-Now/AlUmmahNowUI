@@ -1,0 +1,51 @@
+---
+/**
+ * The home page as it will look, its timeline's drafts included and marked, plus the preview banner.
+ * The same component as the real home (HomeView). The timeline comes from the CMS preview API with
+ * the link's cookie, never from the FEED KV; never cached, never indexed.
+ */
+import HomeView from '../../../components/HomeView.astro';
+import PreviewBanner from '../../../components/PreviewBanner.astro';
+import PreviewMessage from '../../../components/PreviewMessage.astro';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { builtinContent } from '../../../content/fallback';
+import { strings } from '../../../i18n';
+import { loadChrome, requestContext, routeLocale } from '../../../lib/context';
+import { applyPreviewHeaders } from '../../../lib/edge';
+import { parseCursor } from '../../../lib/feed';
+import { otherLocale, readCookie } from '../../../lib/locale';
+import { homePreviewPath, loadHomePreview, minutesLeft, previewCookieName, previewFetcher } from '../../../lib/preview';
+
+export const prerender = false;
+const locale = routeLocale(Astro);
+if (!locale) return new Response(null, { status: 404 });
+const before = Astro.url.searchParams.get('before');
+if (before !== null && !parseCursor(before)) return new Response(null, { status: 404 });
+applyPreviewHeaders(Astro.response.headers);
+Astro.response.headers.set('Referrer-Policy', 'no-referrer');
+
+const rc = requestContext(Astro, locale);
+const { cfg } = rc;
+const token = readCookie(Astro.request.headers.get('Cookie'), previewCookieName('home', locale));
+const result = await loadHomePreview(previewFetcher(rc.env, cfg), locale, token, before);
+const data = result.state === 'ok' ? result.data : null;
+const chrome = data ? await loadChrome(rc) : null;
+// The switcher leaves the preview for the other language's real home (each language has its own link)
+const other = otherLocale(locale);
+const alternates = { [other]: `/${other}/`, [locale]: homePreviewPath(locale, before) };
+const t = strings(locale).preview;
+const b = builtinContent(locale);
+// A home that is "gone" is a CMS without this preview: nothing was deleted, it can't be shown
+const problem = result.state === 'ok' || result.state === 'gone' ? 'unavailable' : result.state;
+if (!data) Astro.response.status = { expired: 410, invalid: 400, unavailable: 503 }[problem];
+const problemTitle = { expired: t.expiredTitle, invalid: t.invalidTitle, unavailable: t.unavailableTitle }[problem];
+---
+{data && chrome ? (
+<HomeView cfg={cfg} locale={locale} nav={chrome.nav} settings={chrome.settings} timeline={data.timeline} later={before !== null} alternates={alternates} preview>
+  <PreviewBanner slot="banner" locale={locale} status="published" minutes={minutesLeft(data.expiresAt)} editUrl={data.editUrl} drafts />
+</HomeView>
+) : (
+<BaseLayout cfg={cfg} locale={locale} title={problemTitle} alternates={alternates} nav={{ header: b.headerNav, footer: b.footerNav }} settings={b.site.settings} noindex>
+  <PreviewMessage locale={locale} problem={problem} cmsUrl={`${cfg.cmsPublicUrl}/timeline?locale=${locale}`} />
+</BaseLayout>
+)}
