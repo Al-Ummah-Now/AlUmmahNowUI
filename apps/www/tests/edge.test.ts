@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { apexRedirect, applySecurityHeaders, legacyArticlesRedirect, contentSecurityPolicy, formActionSources, HTML_FRESH_SEC, HTML_LEASE_SEC, HTML_SWR_SEC, htmlCacheKey, isCacheableRequest, withHtmlCache } from '../src/lib/edge';
+import { activateRedirect, apexRedirect, applySecurityHeaders, legacyArticlesRedirect, contentSecurityPolicy, formActionSources, HTML_FRESH_SEC, HTML_LEASE_SEC, HTML_SWR_SEC, htmlCacheKey, isCacheableRequest, withHtmlCache } from '../src/lib/edge';
 import { config } from '../src/lib/env';
 import { normalizeImageUrl } from '../src/lib/images';
 import { robotsTxt } from '../src/lib/seo';
@@ -44,6 +44,21 @@ describe('apex → www', () => {
   it('leaves www and other hosts alone', () => {
     expect(apexRedirect('https://www.alummahnow.net/en/', prod.siteUrl)).toBeNull();
     expect(apexRedirect('https://www.qa.alummahnow.net/en/', qa.siteUrl)).toBeNull();
+  });
+});
+
+describe('/activate, the address a TV shows', () => {
+  it('302s to the sign-in site on the apex and www, code kept', () => {
+    for (const url of ['https://alummahnow.net/activate?user_code=BCDF-GHJK', 'https://www.alummahnow.net/activate/?user_code=BCDF-GHJK']) {
+      const res = activateRedirect(url, prod.authUrl)!;
+      expect(res.status, url).toBe(302);
+      expect(res.headers.get('Location'), url).toBe('https://auth.alummahnow.net/activate?user_code=BCDF-GHJK');
+      expect(res.headers.get('Cache-Control'), url).toBe('no-store');
+    }
+    expect(activateRedirect('https://alummahnow.net/activate', prod.authUrl)!.headers.get('Location')).toBe('https://auth.alummahnow.net/activate');
+  });
+  it('leaves other paths alone', () => {
+    for (const url of ['https://alummahnow.net/', 'https://www.alummahnow.net/en/activate/', 'https://www.alummahnow.net/activated']) expect(activateRedirect(url, prod.authUrl), url).toBeNull();
   });
 });
 

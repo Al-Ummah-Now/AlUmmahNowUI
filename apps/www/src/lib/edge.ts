@@ -11,6 +11,16 @@ import { THEME_SOURCE_HEADER } from './site-theme';
 import { MODE_SCRIPT_HASH } from './theme-mode';
 import { cacheKeyUrl, cachedHtml } from '../../../../packages/render/src/html-cache';
 
+/**
+ * /activate → the sign-in site's page where a person types the code their TV shows, on the apex and www:
+ * a short address to type on a phone. 302, so a browser never keeps it if that page moves.
+ */
+export function activateRedirect(requestUrl: string, authUrl: string): Response | null {
+  const url = new URL(requestUrl);
+  if (url.pathname !== '/activate' && url.pathname !== '/activate/') return null;
+  return new Response(null, { status: 302, headers: { Location: `${authUrl}/activate${url.search}`, 'Cache-Control': 'no-store' } });
+}
+
 /** alummahnow.net/x?y → 301 https://www.alummahnow.net/x?y (only when SITE_URL is a www host). */
 export function apexRedirect(requestUrl: string, siteUrl: string): Response | null {
   const site = new URL(siteUrl);
