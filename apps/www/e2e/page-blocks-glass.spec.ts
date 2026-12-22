@@ -4,7 +4,8 @@
  * packages/shared-types/src/page-blocks.css). On the shared sample page and About, en and ar, dark
  * and light, every project's viewport:
  *   - each toned panel blurs what is behind it (backdrop-filter, -webkit- in WebKit), has a
- *     translucent background and a glow in the theme's primary colour;
+ *     translucent background and a glow in the theme's primary colour. The night panel is solid
+ *     instead, so its light text is readable over a light page (owner, 2026-12-22);
  *   - every line of text in a panel is WCAG AA (4.5:1, 3:1 for large text) against the darkest AND the
  *     lightest pixel behind it, with the lantern street showing through, at three scroll positions
  *     (panel at the top, middle and bottom of the window). Text is hidden for the measuring shot, so
@@ -139,11 +140,14 @@ for (const p of PAGES) {
         const style = await panels.evaluateAll((els) =>
           els.map((e) => {
             const cs = getComputedStyle(e);
-            return { blur: cs.backdropFilter || (cs as unknown as Record<string, string>).webkitBackdropFilter || '', shadow: cs.boxShadow, bg: cs.backgroundColor + ' ' + cs.backgroundImage };
+            return { solid: !!e.closest('.pb-t-night'), blur: cs.backdropFilter || (cs as unknown as Record<string, string>).webkitBackdropFilter || '', shadow: cs.boxShadow, bg: cs.backgroundColor + ' ' + cs.backgroundImage };
           }),
         );
         for (const s of style) {
-          expect(s.blur).toMatch(/blur\(\d+px\)/);
+          if (s.solid) {
+            expect(s.blur).toMatch(/^(none)?$/);
+            expect(s.bg, 'the night panel is opaque').not.toMatch(/rgba\(|\/ 0?\.\d+\)/);
+          } else expect(s.blur).toMatch(/blur\(\d+px\)/);
           // a glow: a shadow with a blur radius and no offset
           expect(s.shadow).toMatch(/\) 0px 0px \d+px/);
         }
