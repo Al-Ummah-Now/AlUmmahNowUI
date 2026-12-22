@@ -26,7 +26,7 @@ describe('shareCardUrl', () => {
     expect(shareCardUrl(WEB, null)).toBeNull();
     expect(shareCardUrl(WEB, 'https://evil.example/a.jpg')).toBeNull();
     expect(shareCardUrl(WEB, 'http://images.alummahnow.net/a.jpg')).toBeNull();
-    expect(BRAND_CARD_PATH).toBe('/brand/og-default.jpg');
+    expect(BRAND_CARD_PATH).toBe('/brand/og-mosque-night.jpg');
   });
 
   it('card constants and channel cards', () => {

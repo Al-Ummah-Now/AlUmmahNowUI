@@ -6,12 +6,13 @@
  *
  * Every og:image on www and the scholar sites is therefore a 1200x630 JPEG: the videos web app makes
  * it (`/og/v/<videoId>.jpg`, `/og/c/<channelId>.jpg`, `/og/i/<base64url image>.jpg`, AlUmmahNow
- * apps/web lib/share-card), or the brand card `/brand/og-default.jpg` (the owner's art, as supplied).
+ * apps/web lib/share-card), or the brand card `/brand/og-mosque-night.jpg` (the owner's art, as supplied).
  */
 import { stableImageUrl } from './images';
 
 export const SHARE_CARD = { width: 1200, height: 630, type: 'image/jpeg' } as const;
-export const BRAND_CARD_PATH = '/brand/og-default.jpg';
+/** A new picture gets a new file name: chat apps keep the old one for an address they already know. */
+export const BRAND_CARD_PATH = '/brand/og-mosque-night.jpg';
 
 const trim = (url: string) => url.replace(/\/+$/, '');
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
