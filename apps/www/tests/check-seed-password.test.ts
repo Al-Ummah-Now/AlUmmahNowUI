@@ -32,7 +32,7 @@ test('a redirect to the app with a code means the password works, and the app is
 test('the sign-in is started with PKCE, and a refusal to start it is named', async () => {
   const s = server(redirect(`${callback}?code=c`));
   await run(s);
-  const query = new URL(s.calls[0].url).searchParams;
+  const query = new URL(s.calls[0]!.url).searchParams;
   assert.equal(query.get('code_challenge_method'), 'S256');
   assert.match(query.get('code_challenge') ?? '', /^[A-Za-z0-9_-]{43}$/);
 
