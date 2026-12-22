@@ -10,6 +10,8 @@
  *
  * A channel entry (docs/specs/WWW-PAGES.md D7) is its own card: avatar, name and @handle, its
  * newest ≤ 3 videos as small linked thumbnails, and "Visit channel".
+ *
+ * In a preview, an item that is not on the site yet (`item.draft`) has a "Draft" mark above its card.
  */
 import CardViewer from './CardViewer.astro';
 import { fmt, strings } from '../i18n';
@@ -66,10 +68,13 @@ const author = post?.author ?? null;
 const avatarHtml = author?.avatar ? pictureHtml(author.avatar, cmsOrigin, { sizes: '2rem', priority: false, className: 'tl-avatar' }) : null;
 const byHref = author ? `/${locale}/scholars/${encodeURIComponent(author.slug)}/` : null;
 const siteName = t.meta.siteName;
+const draftId = item.draft ? `${id}-draft` : null;
+const labelledBy = draftId ? `${draftId} ${id}` : id;
 ---
 {channel ? (
 <li class="tl-item" data-date={item.date} data-key={item.key}>
-  <article class:list={['tl-card', 'tl-channel', item.pinned && 'tl-card-pinned']} aria-labelledby={id}>
+  {draftId && <p class="tl-draft" id={draftId} data-draft>{t.preview.draft}</p>}
+  <article class:list={['tl-card', 'tl-channel', item.pinned && 'tl-card-pinned']} aria-labelledby={labelledBy}>
     <div class="tl-channel-head">
       {channel.avatarUrl ? (
         <img class="tl-channel-avatar" src={channel.avatarUrl} alt="" width="64" height="64" loading="lazy" decoding="async" />
@@ -108,7 +113,8 @@ const siteName = t.meta.siteName;
 </li>
 ) : !isChannel && (
 <li class="tl-item" data-date={item.date} data-key={item.key}>
-  <article class:list={['tl-card', mediaFirst && 'tl-bare', item.pinned && 'tl-card-pinned']} aria-labelledby={id}>
+  {draftId && <p class="tl-draft" id={draftId} data-draft>{t.preview.draft}</p>}
+  <article class:list={['tl-card', mediaFirst && 'tl-bare', item.pinned && 'tl-card-pinned']} aria-labelledby={labelledBy}>
     {cards && href ? (
       <CardViewer
         slides={cards.slides}

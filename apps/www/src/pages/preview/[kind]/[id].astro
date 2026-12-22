@@ -2,7 +2,10 @@
 /**
  * A CMS draft rendered exactly as it will be published (the same article components and layout),
  * plus the preview banner. Read with the row's preview cookie; never cached, never indexed.
+ * A curated page is its list page (ListPage), the list's drafts in their places; from a CMS that
+ * doesn't send the list, the page alone.
  */
+import ListPage from '../../../components/ListPage.astro';
 import PageArticle from '../../../components/PageArticle.astro';
 import PostArticle from '../../../components/PostArticle.astro';
 import PreviewBanner from '../../../components/PreviewBanner.astro';
@@ -15,6 +18,8 @@ import { prepareBlocks } from '../../../lib/blocks';
 import { cardPostSeo, slideFromLink } from '../../../lib/cards';
 import { loadChrome, requestContext, runtime } from '../../../lib/context';
 import { applyPreviewHeaders } from '../../../lib/edge';
+import { libraryUrl } from '../../../lib/embeds';
+import { pageQuery, parsePage, type ListView } from '../../../lib/list-page';
 import { negotiateLocale, readCookie } from '../../../lib/locale';
 import { plainText } from '../../../lib/markdown';
 import { isPreviewKind, loadPreview, minutesLeft, previewCookieName, previewFetcher } from '../../../lib/preview';
@@ -24,27 +29,44 @@ const kind = Astro.params.kind;
 const idParam = Astro.params.id ?? '';
 if (!isPreviewKind(kind) || !/^[1-9][0-9]{0,14}$/.test(idParam)) return new Response(null, { status: 404 });
 const id = Number(idParam);
+const listPage = parsePage(Astro.url.searchParams.get('page'));
+if (listPage === null) return new Response(null, { status: 404 });
 applyPreviewHeaders(Astro.response.headers);
 Astro.response.headers.set('Referrer-Policy', 'no-referrer');
 
 const cookieHeader = Astro.request.headers.get('Cookie');
 const { env, cfg } = runtime(Astro);
-const result = await loadPreview(previewFetcher(env, cfg), kind, id, readCookie(cookieHeader, previewCookieName(kind, id)));
+const result = await loadPreview(previewFetcher(env, cfg), kind, id, readCookie(cookieHeader, previewCookieName(kind, id)), { page: listPage });
 
 const data = result.state === 'ok' ? result.data : null;
 const locale = data ? data.content.locale : negotiateLocale(cookieHeader, Astro.request.headers.get('Accept-Language'));
 const rc = requestContext(Astro, locale);
 const chrome = data ? await loadChrome(rc) : { settings: builtinContent(locale).site.settings, nav: { header: builtinContent(locale).headerNav, footer: builtinContent(locale).footerNav } };
-const body = data ? await renderBody(rc, data.content.body, data.content.locale, data.content.images) : null;
+const list: ListView | null =
+  data?.kind === 'page' && data.list
+    ? {
+        ...data.list,
+        slug: data.content.slug,
+        title: data.content.title,
+        summary: data.content.summary,
+        seoTitle: data.content.seo_title,
+        seoDescription: data.content.seo_description,
+        listKind: 'curated',
+        kinds: [],
+        origin: 'cms',
+        slugs: { [locale]: data.content.slug },
+      }
+    : null;
+const body = data && !list ? await renderBody(rc, data.content.body, data.content.locale, data.content.images) : null;
 const here = Astro.url.pathname;
 // Drafts render like the published page: blocks for pages, the card viewer for card posts.
 // Text-only pages preview as frosted-glass sections, as they publish ([slug].astro)
-const built = data?.kind === 'page' && data.content.blocks?.some((b) => b.type !== 'markdown') ? await prepareBlocks(rc, data.content, { pathname: here, search: Astro.url.searchParams }) : null;
+const built = !list && data?.kind === 'page' && data.content.blocks?.some((b) => b.type !== 'markdown') ? await prepareBlocks(rc, data.content, { pathname: here, search: Astro.url.searchParams }) : null;
 const cardSeo = data?.kind === 'post' ? cardPostSeo(data.content) : null;
 const slide = data?.kind === 'post' && data.content.slides?.length ? slideFromLink(Astro.url.search, '', data.content.slides.length) : 0;
 // The switcher and hreflang point at published translations; this locale stays on the preview.
 const alternates = data
-  ? { ...documentAlternates(data.content, data.content.alternates, (l, s) => (data.kind === 'post' ? `/${l}/articles/${encodeURIComponent(s)}/` : `/${l}/${encodeURIComponent(s)}/`)), [locale]: here }
+  ? { ...documentAlternates(data.content, data.content.alternates, (l, s) => (data.kind === 'post' ? `/${l}/articles/${encodeURIComponent(s)}/` : `/${l}/${encodeURIComponent(s)}/`)), [locale]: list ? `${here}${pageQuery(list.page)}` : here }
   : { [locale]: here };
 const t = strings(locale);
 if (result.state !== 'ok') Astro.response.status = { expired: 410, invalid: 400, gone: 404, unavailable: 503 }[result.state];
@@ -52,6 +74,13 @@ const problemTitle = result.state === 'ok' ? '' : { expired: t.preview.expiredTi
 const title = data ? `${t.preview.label}: ${data.content.seo_title || data.content.title}` : problemTitle;
 const description = data ? data.content.seo_description || (data.kind === 'page' ? data.content.summary : data.content.excerpt) || cardSeo?.text || plainText(data.content.body, 180) : '';
 ---
+{data && list ? (
+<ListPage cfg={cfg} locale={locale} nav={chrome.nav} settings={chrome.settings} view={list} path={here} alternates={alternates} preview>
+  <PreviewBanner slot="banner" locale={locale} status={data.status} minutes={minutesLeft(data.expiresAt)} editUrl={data.editUrl} drafts />
+  {/* As the built-in /videos page has it (src/pages/[locale]/videos.astro) */}
+  {list.slug === 'videos' && <p slot="actions"><a class="button button-quiet" href={libraryUrl(cfg.videosWebUrl, locale)}>{t.videos.browseAll}</a></p>}
+</ListPage>
+) : (
 <BaseLayout
   cfg={cfg}
   locale={locale}
@@ -71,3 +100,4 @@ const description = data ? data.content.seo_description || (data.kind === 'page'
     <PreviewMessage locale={locale} problem={result.state === 'ok' ? 'unavailable' : result.state} cmsUrl={`${cfg.cmsPublicUrl}/${kind}/${id}`} />
   )}
 </BaseLayout>
+)}

@@ -10,13 +10,15 @@
  *
  * Tokens are `v1.<base64url {k,id,exp}>.<sig>`: sig `good` is valid, `expired` is what the CMS says
  * for an old token, anything else is invalid. Rows: pages/1 (English draft), posts/2 (Arabic draft),
- * pages/3 (a draft built from blocks), posts/4 (an Arabic card post draft).
+ * pages/3 (a draft built from blocks), posts/4 (an Arabic card post draft), pages/5 (a published
+ * curated page with its list), and home/en, home/ar (e2e/stub-preview.ts).
  */
 import { createServer } from 'node:http';
 import { Buffer } from 'node:buffer';
 import { PREVIEW_ROWS, publicFixture, stubImage } from './stub-blocks.ts';
 import { scholarSitesFixture, siteByChannel } from './stub-scholar-sites.ts';
 import { DOWNLOADS_OFF, newsletterFixture, publicFeatures } from './stub-newsletter.ts';
+import { curatedList, homeTimeline } from './stub-preview.ts';
 import { videoSearchFixture } from './stub-video-search.ts';
 import { en as builtinEn } from '../src/content/fallback/en.ts';
 import { ar as builtinAr } from '../src/content/fallback/ar.ts';
@@ -46,6 +48,10 @@ const ROWS: Record<string, unknown> = {
   'posts/2': {
     slug: 'khabar', locale: 'ar', title: 'خبر لم يُنشر بعد', excerpt: 'ملخص المسودة.', cover: null, author_name: 'فريق التحرير', tags: ['أخبار'],
     published_at: now, updated_at: now, body: 'نص **المسودة**.', seo_title: null, seo_description: null, alternates: [],
+  },
+  'pages/5': {
+    slug: 'weekly-picks', locale: 'en', title: 'Weekly picks', summary: 'Chosen by the editors.', body: '', seo_title: null, seo_description: null, cover: null,
+    published_at: now, updated_at: now, alternates: [], list_kind: 'curated',
   },
   ...PREVIEW_ROWS,
 };
@@ -215,26 +221,30 @@ createServer((req, res) => {
     });
     return;
   }
-  const m = /^\/api\/preview\/v1\/(pages|posts)\/(\d+)$/.exec(url.pathname);
+  const m = /^\/api\/preview\/v1\/(?:(pages|posts)\/(\d+)|(home)\/(en|ar))$/.exec(url.pathname);
   if (!m) return send(503, { error: 'stub' });
   const auth = /^Bearer (v1\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+))$/.exec(req.headers.authorization ?? '');
   if (!auth) return send(401, { error: 'invalid_token' });
-  let claims: { k?: string; id?: number; exp?: number } = {};
+  let claims: { k?: string; id?: number | string; exp?: number } = {};
   try {
     claims = JSON.parse(Buffer.from(auth[2] ?? '', 'base64url').toString('utf8'));
   } catch {
     return send(401, { error: 'invalid_token' });
   }
   if (auth[3] === 'expired') return send(401, { error: 'expired_token' });
-  if (auth[3] !== 'good' || claims.k !== m[1] || claims.id !== Number(m[2])) return send(401, { error: 'invalid_token' });
+  const home = m[3] ? (m[4] as 'en' | 'ar') : null;
+  if (auth[3] !== 'good' || claims.k !== (home ? 'home' : m[1]) || claims.id !== (home ?? Number(m[2]))) return send(401, { error: 'invalid_token' });
+  const expires_at = new Date((claims.exp ?? 0) * 1000).toISOString();
+  if (home) return send(200, { kind: 'home', locale: home, expires_at, edit_url: `http://localhost:${PORT}/timeline?locale=${home}`, timeline: homeTimeline(home, url.searchParams.get('before')) });
   const row = ROWS[`${m[1]}/${m[2]}`];
   if (!row) return send(404, { error: 'not_found' });
   send(200, {
     kind: m[1] === 'pages' ? 'page' : 'post',
     id: Number(m[2]),
-    status: 'draft',
-    expires_at: new Date((claims.exp ?? 0) * 1000).toISOString(),
+    status: m[2] === '5' ? 'published' : 'draft',
+    expires_at,
     edit_url: `http://localhost:${PORT}/${m[1]}/${m[2]}`,
     content: row,
+    ...(m[2] === '5' ? { list: curatedList(Number(url.searchParams.get('page') ?? '1')) } : {}),
   });
 }).listen(PORT, () => console.log(`stub CMS on :${PORT}`));

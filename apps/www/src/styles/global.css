@@ -1571,6 +1571,19 @@ main {
   display: grid;
   gap: 0.75rem;
 }
+/* A preview's mark on an item that is not on the site yet (FeedCard.astro): on night in every theme,
+   like the preview bar it belongs to. */
+.tl-draft {
+  width: fit-content;
+  margin: 0 0 0.625rem;
+  padding: 0.125rem 0.75rem;
+  border: 1px solid var(--color-lantern);
+  border-radius: 999px;
+  background: var(--footer-bg);
+  color: var(--color-lantern-soft);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
 .tl-pin {
   display: inline-flex;
   align-items: center;

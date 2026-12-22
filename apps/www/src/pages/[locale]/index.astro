@@ -7,16 +7,13 @@
  * feed is missing the timeline is the CMS posts list (cache → CMS → snapshot → built-in), so the
  * page never fails. Videos and Articles are reached from the site menu.
  *
+ * The look is src/components/HomeView.astro, shared with the draft preview.
+ *
  * ?before= pages (no-JS "Load more", and what the script fetches) show only the timeline.
  */
-import ContinueWatching from '../../components/ContinueWatching.astro';
-import Icon from '../../components/Icon.astro';
-import Timeline from '../../components/Timeline.astro';
-import BaseLayout from '../../layouts/BaseLayout.astro';
-import { libraryUrl } from '../../lib/embeds';
+import HomeView from '../../components/HomeView.astro';
 import { loadChrome, markSource, requestContext, routeLocale } from '../../lib/context';
 import { parseCursor } from '../../lib/feed';
-import { organizationLd, websiteLd } from '../../lib/seo';
 import { loadTimeline } from '../../lib/timeline';
 
 const locale = routeLocale(Astro);
@@ -29,84 +26,19 @@ if (!Number.isFinite(page)) return new Response(null, { status: 404 });
 const later = rawBefore !== null || page > 1;
 
 const rc = requestContext(Astro, locale);
-const { cfg, t } = rc;
-const now = new Date();
 const [chrome, timeline] = await Promise.all([
   loadChrome(rc),
   loadTimeline({ kv: rc.env.FEED, cms: rc.cms, locale, before: rawBefore, page, log: (msg, data) => console.warn(JSON.stringify({ msg, ...data })) }),
 ]);
-const settings = chrome.settings;
 markSource(Astro, rc);
 Astro.response.headers.set('X-Feed-Source', timeline.source);
-
-const heroTitle = settings?.hero_title || t.home.heroTitle;
-// Sign-in not configured (cfg.signIn): the hero promises only what a visitor can do, watching, so the
-// editors' copy (which describes uploading and posting) gives way to the watch-only text
-const heroBody = cfg.signIn ? settings?.hero_body || t.home.heroBody : t.home.heroBodyWatch;
-const siteDescription = cfg.signIn ? t.meta.defaultDescription : t.meta.watchDescription;
-const siteName = settings?.site_title || t.meta.siteName;
-const sameAs = (settings?.social ?? []).map((s) => s.url).filter((u) => u.startsWith('https://'));
-const videosHref = libraryUrl(cfg.videosWebUrl, locale);
-const cmsOrigin = new URL(cfg.cmsPublicUrl).origin;
-const empty = timeline.pinned.length === 0 && timeline.items.length === 0;
 ---
-<BaseLayout
-  cfg={cfg}
+<HomeView
+  cfg={rc.cfg}
   locale={locale}
-  title={later ? t.timeline.olderTitle : siteName}
-  description={settings?.tagline ? `${settings.tagline}. ${siteDescription}` : siteDescription}
-  alternates={{ en: '/en/', ar: '/ar/' }}
   nav={chrome.nav}
-  settings={settings}
-  noindex={later}
-  jsonLd={later ? [] : [organizationLd(cfg, siteName, sameAs), websiteLd(cfg, siteName, locale)]}
->
-  {!later && (
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="wrap">
-        <div>
-          <p class="hero-wordmark" lang="ar" dir="rtl">الأمة الآن</p>
-          {locale === 'en' && <p class="hero-latin">{t.home.wordmarkLatin}</p>}
-          <h1 id="hero-title">{heroTitle}</h1>
-          <p class="hero-body">{heroBody}</p>
-          <div class="hero-actions">
-            <a class="button button-primary" href={videosHref}>{t.home.watchCta}<Icon name="arrow" /></a>
-            {/* HTML is the same for every visitor: <html data-signed-in> (head script, site.ts) picks one */}
-            {/* Sign-in not configured (cfg.signIn): neither, like the header's Sign in */}
-            {cfg.signIn && <a class="button button-ghost hero-cta-signed-out" href={cfg.profileUrl}>{t.home.profileCta}</a>}
-            {cfg.signIn && <a class="button button-ghost hero-cta-signed-in" href={`${videosHref}/library`}>{t.home.libraryCta}</a>}
-          </div>
-          {cfg.signIn && <ContinueWatching locale={locale} />}
-        </div>
-        <img class="hero-lantern" src="/brand/logo-512.webp" alt="" width="512" height="512" fetchpriority="high" />
-      </div>
-    </section>
-  )}
-
-  <section class="section tl-section" aria-labelledby="timeline-title">
-    <div class="tl-wrap">
-      <div class="tl-head">
-        {later ? <h1 id="timeline-title">{t.timeline.olderTitle}</h1> : <h2 id="timeline-title">{t.timeline.title}</h2>}
-        <p class="tl-intro">{t.timeline.intro}</p>
-      </div>
-      {empty ? (
-        <div class="empty">
-          <p>{t.timeline.empty}</p>
-          <a class="button button-quiet" href={videosHref}>{t.home.watchCta}</a>
-        </div>
-      ) : (
-        <Timeline
-          locale={locale}
-          pinned={timeline.pinned}
-          items={timeline.items}
-          nextHref={timeline.nextHref}
-          cmsOrigin={cmsOrigin}
-          videosWebUrl={cfg.videosWebUrl}
-          videosApiUrl={cfg.videosApiUrl}
-          first={!later}
-          now={now}
-        />
-      )}
-    </div>
-  </section>
-</BaseLayout>
+  settings={chrome.settings}
+  timeline={timeline}
+  later={later}
+  alternates={{ en: '/en/', ar: '/ar/' }}
+/>

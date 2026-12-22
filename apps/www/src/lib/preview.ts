@@ -4,7 +4,9 @@
  *   /preview?token=…        from the CMS editor: keep the token in an HttpOnly cookie for that one
  *                           row, 303 to a token-free URL (the token never stays in the address bar,
  *                           history, analytics, the sign-in `return`, or a Referer)
- *   /preview/{kind}/{id}    render the row with the cookie's token (CMS checks it on every render)
+ *   /preview/{kind}/{id}    render the row with the cookie's token (CMS checks it on every render);
+ *                           a curated page comes with its list, drafts included
+ *   /preview/home/{locale}  the home page with its timeline, drafts included, the same way
  *   /preview/invalid|expired  friendly pages for a broken or old link
  *
  * www never trusts the token: it only reads `k`, `id` and `exp` to name the cookie and set its
@@ -14,14 +16,15 @@
 import type { Page, Post } from './cms-types';
 import { validate } from './cms-types';
 import type { Config, WwwEnv } from './env';
+import { validItem, type FeedItem } from './feed';
+import type { ListView } from './list-page';
+import { isLocale, type Locale } from './locale';
 import { safeHttpUrl } from '../../../../packages/render/src/urls';
 
 export type PreviewKind = 'pages' | 'posts';
-export interface PreviewClaims {
-  k: PreviewKind;
-  id: number;
-  exp: number;
-}
+/** What one link opens: a row, or the home page in one language. */
+export type PreviewTarget = { k: PreviewKind; id: number } | { k: 'home'; id: Locale };
+export type PreviewClaims = PreviewTarget & { exp: number };
 
 export const PREVIEW_PREFIX = '/preview';
 export const PREVIEW_TIMEOUT_MS = 5_000;
@@ -40,16 +43,18 @@ export function readClaims(token: string | null | undefined): PreviewClaims | nu
   try {
     const part = m[1] ?? '';
     const json = atob(part.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (part.length % 4)) % 4));
-    const c = JSON.parse(json) as Partial<PreviewClaims>;
-    if (!isPreviewKind(c.k) || !Number.isSafeInteger(c.id) || (c.id as number) <= 0 || typeof c.exp !== 'number') return null;
+    const c = JSON.parse(json) as { k?: unknown; id?: unknown; exp?: unknown };
+    if (typeof c.exp !== 'number') return null;
+    if (c.k === 'home') return typeof c.id === 'string' && isLocale(c.id) ? { k: 'home', id: c.id, exp: c.exp } : null;
+    if (!isPreviewKind(c.k) || !Number.isSafeInteger(c.id) || (c.id as number) <= 0) return null;
     return { k: c.k, id: c.id as number, exp: c.exp };
   } catch {
     return null;
   }
 }
 
-/** One cookie per row, so two previews in two tabs never collide. */
-export const previewCookieName = (kind: PreviewKind, id: number) => `__Host-aun_preview_${kind}_${id}`;
+/** One cookie per target, so two previews in two tabs never collide. */
+export const previewCookieName = (kind: PreviewTarget['k'], id: PreviewTarget['id']) => `__Host-aun_preview_${kind}_${id}`;
 
 const NO_STORE = {
   'Cache-Control': 'private, no-store, no-transform',
@@ -74,16 +79,26 @@ export function enterPreview(url: URL, nowSec = Math.floor(Date.now() / 1000)): 
   return see(`${PREVIEW_PREFIX}/${claims.k}/${claims.id}`, cookie);
 }
 
+/** A curated page's list with its drafts in place (FeedItem `draft`). */
+export type PreviewList = Pick<ListView, 'pinned' | 'items' | 'page' | 'pages' | 'total'>;
+
 export type PreviewData =
-  | { kind: 'page'; status: PreviewStatus; expiresAt: string; editUrl: string; content: Page }
+  /** `list`: only a curated page, and only from a CMS that sends it (an older one: the page alone) */
+  | { kind: 'page'; status: PreviewStatus; expiresAt: string; editUrl: string; content: Page; list?: PreviewList }
   | { kind: 'post'; status: PreviewStatus; expiresAt: string; editUrl: string; content: Post };
 
 /** `scheduled`: published in the CMS with a go-live time still ahead, so not on the site yet. */
 export type PreviewStatus = 'draft' | 'scheduled' | 'published';
 const STATUSES: readonly unknown[] = ['draft', 'scheduled', 'published'];
 
-export type PreviewResult =
-  | { state: 'ok'; data: PreviewData }
+export interface HomePreview {
+  expiresAt: string;
+  editUrl: string;
+  timeline: { pinned: FeedItem[]; items: FeedItem[]; nextHref: string | null };
+}
+
+export type PreviewResult<T = PreviewData> =
+  | { state: 'ok'; data: T }
   /** no cookie (the link ran out, or was opened in another browser) or the CMS says expired */
   | { state: 'expired' }
   | { state: 'invalid' }
@@ -99,7 +114,36 @@ export function parsePreview(kind: PreviewKind, body: unknown): PreviewData | nu
   if (b.kind !== want || !STATUSES.includes(b.status) || typeof b.expires_at !== 'string' || !editUrl) return null;
   const ok = kind === 'pages' ? validate.page(b.content) : validate.post(b.content);
   if (!ok) return null;
-  return { kind: want, status: b.status, expiresAt: b.expires_at, editUrl, content: b.content } as PreviewData;
+  const list = kind === 'pages' ? parseList(b.list) : undefined;
+  if (list === null) return null;
+  return { kind: want, status: b.status, expiresAt: b.expires_at, editUrl, content: b.content, ...(list ? { list } : {}) } as PreviewData;
+}
+
+const isItems = (v: unknown): v is FeedItem[] => Array.isArray(v) && v.every(validItem);
+const isCount = (v: unknown, min: number): v is number => Number.isSafeInteger(v) && (v as number) >= min;
+
+/** `undefined`: no list was sent; `null`: one was, and it is malformed. */
+function parseList(v: unknown): PreviewList | null | undefined {
+  if (v === undefined || v === null) return undefined;
+  const l = v as Record<string, unknown>;
+  if (!isItems(l.pinned) || !isItems(l.items) || !isCount(l.page_number, 1) || !isCount(l.pages, 1) || !isCount(l.total, 0)) return null;
+  return { pinned: l.pinned, items: l.items, page: l.page_number, pages: l.pages, total: l.total };
+}
+
+/** The home preview's path; `before` is a "Load more" cursor. */
+export const homePreviewPath = (locale: Locale, before?: string | null) => `${PREVIEW_PREFIX}/home/${locale}${before ? `?before=${encodeURIComponent(before)}` : ''}`;
+
+export function parseHomePreview(locale: Locale, body: unknown): HomePreview | null {
+  if (!body || typeof body !== 'object') return null;
+  const b = body as Record<string, unknown>;
+  const editUrl = typeof b.edit_url === 'string' ? safeHttpUrl(b.edit_url) : null;
+  const tl = b.timeline as Record<string, unknown> | null | undefined;
+  if (b.kind !== 'home' || b.locale !== locale || typeof b.expires_at !== 'string' || !editUrl || !tl || !isItems(tl.pinned) || !isItems(tl.items)) return null;
+  return {
+    expiresAt: b.expires_at,
+    editUrl,
+    timeline: { pinned: tl.pinned, items: tl.items, nextHref: typeof tl.next === 'string' ? homePreviewPath(locale, tl.next) : null },
+  };
 }
 
 export type FetchPreview = (path: string, token: string, signal: AbortSignal) => Promise<Response>;
@@ -116,19 +160,30 @@ export function previewFetcher(env: WwwEnv, cfg: Config): FetchPreview {
   };
 }
 
-export async function loadPreview(fetchPreview: FetchPreview, kind: PreviewKind, id: number, token: string | null, timeoutMs = PREVIEW_TIMEOUT_MS): Promise<PreviewResult> {
+/** `page`: a curated page's list page (?page=N). */
+export function loadPreview(fetchPreview: FetchPreview, kind: PreviewKind, id: number, token: string | null, opts: { page?: number; timeoutMs?: number } = {}): Promise<PreviewResult> {
+  const query = opts.page && opts.page > 1 ? `?page=${opts.page}` : '';
+  return load(fetchPreview, `/${kind}/${id}${query}`, token, (body) => parsePreview(kind, body), opts.timeoutMs);
+}
+
+/** `before`: a "Load more" cursor from the page before. */
+export function loadHomePreview(fetchPreview: FetchPreview, locale: Locale, token: string | null, before: string | null = null): Promise<PreviewResult<HomePreview>> {
+  return load(fetchPreview, `/home/${locale}${before ? `?before=${encodeURIComponent(before)}` : ''}`, token, (body) => parseHomePreview(locale, body));
+}
+
+async function load<T>(fetchPreview: FetchPreview, path: string, token: string | null, parse: (body: unknown) => T | null, timeoutMs = PREVIEW_TIMEOUT_MS): Promise<PreviewResult<T>> {
   if (!token) return { state: 'expired' };
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetchPreview(`/${kind}/${id}`, token, controller.signal);
+    const res = await fetchPreview(path, token, controller.signal);
     if (res.status === 401) {
       const body = (await res.json().catch(() => null)) as { error?: string } | null;
       return { state: body?.error === 'expired_token' ? 'expired' : 'invalid' };
     }
     if (res.status === 404) return { state: 'gone' };
     if (!res.ok) return { state: 'unavailable' };
-    const data = parsePreview(kind, await res.json().catch(() => null));
+    const data = parse(await res.json().catch(() => null));
     return data ? { state: 'ok', data } : { state: 'unavailable' };
   } catch {
     return { state: 'unavailable' };
