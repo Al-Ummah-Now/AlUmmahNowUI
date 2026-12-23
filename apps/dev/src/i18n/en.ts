@@ -139,7 +139,7 @@ export const en = {
           { title: 'Videos and Shorts', body: 'A Short is three minutes or less and vertical or square; the uploader can override it.', feature: 'videos-and-shorts' },
           { title: 'Live streams', body: 'Studio Live, Go live and the live watch page are built and in a release. Production cannot take a stream yet: Bunny Stream Live is still waiting for preview access, and the self-hosted edge has no production host and no RTMP ingest.', feature: 'live-streams' },
           { title: 'Posts, playlists and channel sections', body: 'Community posts, personal and unlisted playlists, and channel pages arranged in sections.', feature: 'posts-playlists-sections' },
-          { title: 'Uploads by invitation', body: 'Uploading and creating channels are invite-only. Admins give creators a tier.', feature: 'creator-tiers' },
+          { title: 'Open to everyone', body: 'Anyone can create an account, make a channel and upload. Admins set what each tier can do.', feature: 'creator-tiers' },
         ] as Item[],
       },
       {
