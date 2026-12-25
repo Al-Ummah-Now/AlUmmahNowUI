@@ -98,7 +98,7 @@ Playwright starts `wrangler dev` itself against the local stubs, so no CMS or au
 ## Layout
 
 ```
-apps/www/            www.alummahnow.net (Astro, Cloudflare Worker): src/worker.ts, pages/[locale], lib/, i18n/, e2e/
+apps/www/            www.alummahnow.net (Astro, Cloudflare Worker): src/worker.ts, pages/[locale], lib/, i18n/, e2e/, com-redirect/ (alummahnow.com → www Worker)
 apps/sites/          scholar sites Worker: worker.ts, host → site, site pages, sitemaps, e2e/stub-api.ts
 apps/dev/            alummahnow.dev (static): pages/[lang], i18n, scripts/registry.ts, env-files.ts, www-redirect/ (www → apex Worker)
 packages/render/     shared TypeScript: themes, nav, format.ts, markdown, html-cache, session, urls
