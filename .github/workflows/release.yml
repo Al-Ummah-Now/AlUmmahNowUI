@@ -130,6 +130,7 @@ jobs:
         run: |
           npx wrangler deploy --dry-run -c wrangler.jsonc --outdir dist-dry/production
           npx wrangler deploy --dry-run -c wrangler.jsonc --env stage --outdir dist-dry/stage
+          npx wrangler deploy --dry-run -c com-redirect/wrangler.jsonc --outdir dist-dry/com
 
       - uses: actions/upload-artifact@v4
         with:
@@ -795,5 +796,58 @@ jobs:
           if ! npm run release:smoke:www -- --env production; then
             echo "::error::dev site www redirect smoke failed: rolling back to the previous version"
             npx wrangler rollback -c www-redirect/wrangler.jsonc --message "auto-rollback after failed smoke (${GITHUB_SHA::7})" -y || true
+            exit 1
+          fi
+
+  # ---- alummahnow.com → www.alummahnow.net (apps/www/com-redirect): a Worker of its own on another zone, so it
+  # never blocks or rolls back www. Production only: QA and stage have no .com name. The www build runs its checks.
+  com-production:
+    name: alummahnow.com redirect (deploy, smoke, roll back on failure)
+    needs: [resolve, build]
+    if: needs.resolve.outputs.production == 'true'
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: apps/www
+    timeout-minutes: 25
+    environment:
+      name: production
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Tag still points at this commit?
+        env:
+          TAG: ${{ needs.resolve.outputs.tag }}
+        run: |
+          now=$(git ls-remote origin "refs/tags/$TAG^{}" | cut -f1)
+          [ -n "$now" ] || now=$(git ls-remote origin "refs/tags/$TAG" | cut -f1)
+          if [ "$now" != "$GITHUB_SHA" ]; then
+            echo "::error::$TAG now points at '${now::7}', not ${GITHUB_SHA::7}; not deploying the alummahnow.com redirect."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - run: npm ci
+        working-directory: .
+
+      - name: Deploy to production
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy -c com-redirect/wrangler.jsonc --message "release ${{ needs.resolve.outputs.tag }} (${GITHUB_SHA::7})"
+
+      # The very first deploy has no version to go back to; the rollback then does nothing
+      - name: Smoke (production), roll back on failure
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if ! npm run release:smoke:com; then
+            echo "::error::alummahnow.com redirect smoke failed: rolling back to the previous version"
+            npx wrangler rollback -c com-redirect/wrangler.jsonc --message "auto-rollback after failed smoke (${GITHUB_SHA::7})" -y || true
             exit 1
           fi
