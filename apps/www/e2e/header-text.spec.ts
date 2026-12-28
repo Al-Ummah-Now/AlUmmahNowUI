@@ -102,6 +102,8 @@ for (const text of [100, 130, 150, 200]) for (const l of LOCALES) for (const ins
         await expect(row).toHaveText(WORDS[l][name]);
         await expect(row.locator('svg:visible')).toHaveCount(1);
         expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(40);
+        // two lines of words stay in their own row
+        expect(await row.evaluate((el) => { const words = document.createRange(); words.selectNodeContents(el); return words.getBoundingClientRect().height - el.getBoundingClientRect().height; }), 'words outside the row').toBeLessThanOrEqual(1);
       }
       await page.screenshot({ path: `e2e-artifacts/header-text/${zoom ? 'webkit-' : ''}${inside ? 'in' : 'out'}-${l}-320-text${text}-menu.png` });
       if (menu.includes('mode')) {
