@@ -15,7 +15,7 @@ import AxeBuilder from '@axe-core/playwright';
 const LABEL_IN_NAME = { rules: { 'label-content-name-mismatch': { enabled: true } } };
 import { expect, test, type Page } from '@playwright/test';
 import { AUTH_URL, LOCALES, WWW_URL } from './env';
-import { brandHtml, HEADER_LABELS, langButtonHtml, menuButtonHtml, signInHtml } from '../../../packages/render/src/nav/header.js';
+import { brandHtml, envBadgeHtml, HEADER_LABELS, langButtonHtml, menuButtonHtml, signInHtml } from '../../../packages/render/src/nav/header.js';
 
 const box = async (page: Page, sel: string) => (await page.locator(sel).first().boundingBox())!;
 
@@ -33,6 +33,23 @@ async function controlsApart(page: Page, label: string) {
   const boxes = await page.locator('.site-header :is(.aun-menu-collapse, .aun-brand-mark, .aun-brand-name, .aun-search-open, .aun-lang, .aun-mode, .aun-signin, .aun-acct-btn)').evaluateAll((els) =>
     els.filter((e) => (e as HTMLElement).offsetParent && e.getBoundingClientRect().width > 2).map((e) => { const r = e.getBoundingClientRect(); return { c: e.className, l: r.left, r: r.right }; }).sort((a, b) => a.l - b.l));
   boxes.slice(1).forEach((b, i) => { const a = boxes[i]!; expect(b.l - a.r, `${label}: ${a.c} | ${b.c}`).toBeGreaterThanOrEqual(4); });
+}
+
+/** On a phone the QA / STAGE badge (never in production) stands on the logo: it touches no control and moves none. */
+async function badgeOnLogo(page: Page, l: 'en' | 'ar', label: string) {
+  for (const env of ['qa', 'stage']) {
+    await page.locator('.site-header .aun-brand').evaluate((brand, html) => {
+      document.querySelectorAll('.site-header .aun-env').forEach((e) => e.remove());
+      brand.insertAdjacentHTML('afterend', html);
+    }, envBadgeHtml(env, l));
+    await controlsApart(page, `${label} ${env}`);
+    const [badge, mark] = [await box(page, '.site-header .aun-env'), await box(page, '.site-header .aun-brand-mark')];
+    expect(Math.min(badge.x + badge.width, mark.x + mark.width) - Math.max(badge.x, mark.x), `${label} ${env}: on the logo`).toBeGreaterThan(20);
+    const touched = await page.locator('.site-header :is(.aun-menu-collapse, .aun-search-open, .aun-lang, .aun-mode, .aun-signin, .aun-acct-btn)').evaluateAll((els, b) =>
+      els.filter((e) => (e as HTMLElement).offsetParent && e.getBoundingClientRect().width > 2).filter((e) => { const r = e.getBoundingClientRect(); return Math.min(r.right, b.x + b.width) - Math.max(r.left, b.x) > 0.5; }).map((e) => e.className), badge);
+    expect(touched, `${label} ${env}: the badge lies on a control`).toEqual([]);
+  }
+  await page.locator('.site-header .aun-env').evaluateAll((els) => els.forEach((e) => e.remove()));
 }
 
 for (const l of LOCALES) {
@@ -80,6 +97,7 @@ for (const l of LOCALES) {
       await expect(page.locator('.site-header .primary-nav')).toBeHidden();
       await expect(page.locator('#site-search-input')).toBeHidden();
       await controlsApart(page, `${w}`);
+      if (w < 480) await badgeOnLogo(page, l, `${w}`);
       // the search keeps its icon: it opens the sheet over the bar (same top and height), Escape closes it.
       // Under 360px in Arabic, signed out, there is no room for it: the menu panel links to the search page.
       const open = page.getByTestId('header-search-open');
@@ -132,6 +150,7 @@ for (const l of LOCALES) {
       expect((await box(page, '.site-header')).height, `${w}`).toBe(bar);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w} no sideways scroll`).toBe(true);
       await controlsApart(page, `${w} signed in`);
+      if (w < 480) await badgeOnLogo(page, l, `${w} signed in`);
     }
   });
 

@@ -16,7 +16,8 @@
  *     `@media (prefers-color-scheme: dark)`, `html[data-theme='<id>']:not([data-mode='light'])`
  * (both one attribute more specific than the light block, so order does not matter).
  * The lantern street's tokens (--fanous-street-*) are always kept, and the shared street module
- * (packages/fanous-tokens/street) can be pinned separately with --street-ref.
+ * (packages/fanous-tokens/street) can be pinned separately with --street-ref, and the header contract
+ * (packages/fanous-tokens/nav) with --nav-ref: a header fix then brings no theme change with it.
  * Only the tokens www uses are kept: those named in USED_IN (src/styles/global.css) and in the shared
  * nav stylesheet, plus the header colour for meta theme-color. Colours and the per-theme scales
  * (radius, spacing, elevation, duration) are kept; type and brand scales are not.
@@ -77,11 +78,13 @@ interface Lock {
   ref: string;
   /** Separate ref when the street module and the header contract land in different commits. */
   streetRef?: string;
+  /** Separate ref when the header contract moves without the themes. */
+  navRef?: string;
   source: string;
   sourceSha256: string;
   /** The street module's source files, by path. */
   street?: Record<string, string>;
-  /** The header builders' source files at the same ref, by path; each output (navJsOut) is byte-identical. */
+  /** The header builders' source files at navRef (or ref), by path; each output (navJsOut) is byte-identical. */
   nav?: Record<string, string>;
   outputs: Record<string, string>;
 }
@@ -270,7 +273,7 @@ async function main() {
         process.exit(1);
       }
     }
-    // The header builders are copies, not transforms: each must equal its upstream file at the locked ref
+    // The header builders are copies, not transforms: each must equal its upstream file at the locked nav ref
     for (const source of NAV_JS_SOURCES) {
       const want = lock.nav?.[source];
       const file = navJsOut(source);
@@ -286,22 +289,24 @@ async function main() {
   if (!ref || !/^[0-9a-f]{40}$/.test(ref)) throw new Error('pin a full commit SHA: --ref <sha>');
   const streetRef = arg('--street-ref') ?? lock?.streetRef ?? ref;
   if (!/^[0-9a-f]{40}$/.test(streetRef)) throw new Error('pin a full commit SHA: --street-ref <sha>');
+  const navRef = arg('--nav-ref') ?? lock?.navRef ?? ref;
+  if (!/^[0-9a-f]{40}$/.test(navRef)) throw new Error('pin a full commit SHA: --nav-ref <sha>');
   const url = `https://raw.githubusercontent.com/${REPO}/${ref}/${SOURCE}`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`${url}: ${res.status}`);
   const source = await res.text();
-  const navUrl = `https://raw.githubusercontent.com/${REPO}/${ref}/${NAV_SOURCE}`;
+  const navUrl = `https://raw.githubusercontent.com/${REPO}/${navRef}/${NAV_SOURCE}`;
   const navRes = await fetch(navUrl);
   if (!navRes.ok) throw new Error(`${navUrl}: ${navRes.status}`);
-  const nav = navOutput(await navRes.text(), ref);
+  const nav = navOutput(await navRes.text(), navRef);
   const surfacesUrl = `https://raw.githubusercontent.com/${REPO}/${ref}/${SURFACES_SOURCE}`;
   const surfacesRes = await fetch(surfacesUrl);
   if (!surfacesRes.ok) throw new Error(`${surfacesUrl}: ${surfacesRes.status}`);
   const surfaces = surfacesOutput(await surfacesRes.text(), ref);
-  const fontsUrl = `https://raw.githubusercontent.com/${REPO}/${ref}/${NAV_FONTS_SOURCE}`;
+  const fontsUrl = `https://raw.githubusercontent.com/${REPO}/${navRef}/${NAV_FONTS_SOURCE}`;
   const fontsRes = await fetch(fontsUrl);
   if (!fontsRes.ok) throw new Error(`${fontsUrl}: ${fontsRes.status}`);
-  const navFonts = navFontsOutput(await fontsRes.text(), ref);
+  const navFonts = navFontsOutput(await fontsRes.text(), navRef);
   const used = new Set([...usedTokens(readFileSync(USED_IN, 'utf8')), ...usedTokens(readFileSync(HEADER_CSS, 'utf8')), ...usedTokens(nav), ...usedTokens(surfaces)]);
   const out = buildOutputs(source, ref, used);
   writeFileSync(CSS_OUT, out.css);
@@ -313,7 +318,7 @@ async function main() {
   mkdirSync(NAV_FONT_OUT, { recursive: true });
   mkdirSync(SITES_FONT_OUT, { recursive: true });
   for (const name of navFonts.files) {
-    const fontUrl = `https://raw.githubusercontent.com/${REPO}/${ref}/${NAV_FONT_SOURCE}/${name}`;
+    const fontUrl = `https://raw.githubusercontent.com/${REPO}/${navRef}/${NAV_FONT_SOURCE}/${name}`;
     const fontRes = await fetch(fontUrl);
     if (!fontRes.ok) throw new Error(`${fontUrl}: ${fontRes.status}`);
     const body = Buffer.from(await fontRes.arrayBuffer());
@@ -326,7 +331,7 @@ async function main() {
   const icons: Record<string, string> = {};
   mkdirSync(NAV_ICON_OUT, { recursive: true });
   for (const id of NAV_ICON_IDS) {
-    const iconUrl = `https://raw.githubusercontent.com/${REPO}/${ref}/${NAV_ICON_SOURCE}/${id}.webp`;
+    const iconUrl = `https://raw.githubusercontent.com/${REPO}/${navRef}/${NAV_ICON_SOURCE}/${id}.webp`;
     const iconRes = await fetch(iconUrl);
     if (!iconRes.ok) throw new Error(`${iconUrl}: ${iconRes.status}`);
     const body = Buffer.from(await iconRes.arrayBuffer());
@@ -346,8 +351,8 @@ async function main() {
   const navJsOutputs: Record<string, string> = {};
   mkdirSync(NAV_JS_OUT, { recursive: true });
   for (const source of NAV_JS_SOURCES) {
-    const r = await fetch(`https://raw.githubusercontent.com/${REPO}/${ref}/${source}`);
-    if (!r.ok) throw new Error(`${source}@${ref}: ${r.status}`);
+    const r = await fetch(`https://raw.githubusercontent.com/${REPO}/${navRef}/${source}`);
+    if (!r.ok) throw new Error(`${source}@${navRef}: ${r.status}`);
     const body = Buffer.from(await r.arrayBuffer());
     writeFileSync(navJsOut(source), body);
     navJs[source] = sha256(body);
@@ -369,6 +374,7 @@ async function main() {
     repo: REPO,
     ref,
     ...(streetRef === ref ? {} : { streetRef }),
+    ...(navRef === ref ? {} : { navRef }),
     source: SOURCE,
     sourceSha256: sha256(source),
     street,
