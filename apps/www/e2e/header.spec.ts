@@ -78,12 +78,13 @@ for (const l of LOCALES) {
     // 13 widths, each opening the sheet and the panel: a minute is not enough on WebKit
     test.slow();
     const rtl = l === 'ar';
-    for (const [w, bar] of [[1440, 64], [1280, 64], [1024, 64], [1023, 64], [800, 64], [640, 64], [639, 56], [480, 56], [430, 56], [412, 56], [390, 56], [360, 56], [320, 56]] as const) {
+    for (const [w, bar] of [[1440, 64], [1280, 64], [1024, 64], [1023, 64], [800, 64], [640, 64], [639, 56], [480, 56], [430, 56], [412, 56], [400, 56], [390, 56], [360, 56], [320, 56]] as const) {
       await page.setViewportSize({ width: w, height: 844 });
       await page.goto(`/${l}/articles/`);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w} no sideways scroll`).toBe(true);
       expect((await box(page, '.site-header')).height, `${w}`).toBe(bar);
       const mark = await box(page, '.aun-brand-mark');
+      expect(mark.width, `${w}: the logo is whole`).toBeGreaterThanOrEqual(32);
       const menu = page.getByRole('button', { name: HEADER_LABELS[l].menu });
       if (w >= 1024) {
         // full width: the brand 16px from the edge, mirrored in Arabic
@@ -97,7 +98,7 @@ for (const l of LOCALES) {
       await expect(page.locator('.site-header .primary-nav')).toBeHidden();
       await expect(page.locator('#site-search-input')).toBeHidden();
       await controlsApart(page, `${w}`);
-      if (w < 480) await badgeOnLogo(page, l, `${w}`);
+      if (w < 640) await badgeOnLogo(page, l, `${w}`);
       // the search keeps its icon: it opens the sheet over the bar (same top and height), Escape closes it.
       // Under 360px in Arabic, signed out, there is no room for it: the menu panel links to the search page.
       const open = page.getByTestId('header-search-open');
@@ -144,14 +145,14 @@ for (const l of LOCALES) {
   test(`${l}: signed in, still one line from 320px to 1440px`, async ({ page }) => {
     test.slow();
     await signedIn(page);
-    for (const [w, bar] of [[1440, 64], [1280, 64], [1024, 64], [1023, 64], [800, 64], [640, 64], [639, 56], [480, 56], [430, 56], [412, 56], [390, 56], [360, 56], [320, 56]] as const) {
+    for (const [w, bar] of [[1440, 64], [1280, 64], [1024, 64], [1023, 64], [800, 64], [640, 64], [639, 56], [480, 56], [430, 56], [412, 56], [400, 56], [390, 56], [360, 56], [320, 56]] as const) {
       await page.setViewportSize({ width: w, height: 844 });
       await page.goto(`/${l}/articles/`);
       await expect(page.locator('#account .aun-acct-btn')).toBeVisible();
       expect((await box(page, '.site-header')).height, `${w}`).toBe(bar);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w} no sideways scroll`).toBe(true);
       await controlsApart(page, `${w} signed in`);
-      if (w < 480) await badgeOnLogo(page, l, `${w} signed in`);
+      if (w < 640) await badgeOnLogo(page, l, `${w} signed in`);
     }
   });
 

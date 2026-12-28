@@ -3560,8 +3560,9 @@ html.fanous-street .reading :is(.prose :is(h1, h2, h3, h4), .pb-b.pb-t-none .pb-
 
 
 
-/* below 400px: no sideways scroll on a 320px phone in Arabic, logo whole */
-@media (max-width: 24.99rem) {
+/* below 420px: no sideways scroll on a 320px phone in Arabic, logo whole (from 400px the wordmark is back
+   and squeezed the logo to 27px) */
+@media (max-width: 26.24rem) {
   /* the Arabic labels ("English", the sign-in) are wider: tighter padding keeps the whole 32px logo */
   .site-header .aun-signin {
     padding-inline: 8px;
@@ -3576,12 +3577,17 @@ html.fanous-street .reading :is(.prose :is(h1, h2, h3, h4), .pb-b.pb-t-none .pb-
 }
 /* on phones the QA / STAGE badge (never in production) leaves the row, so it never takes the brand's
    room (in Arabic at 400-639px it collapsed the wordmark): centred on the logo's lower edge (padding
-   + 40px menu button + gap + half the 32px logo), and it never takes a tap */
+   + 40px menu button + gap + half the 32px logo), as narrow as the shared header's, so STAGE stays off the menu button; it never takes a tap */
 @media (max-width: 39.99rem) {
   .site-header .aun-env {
     position: absolute;
     inset-inline-start: calc(var(--aun-header-pad) + 2.5rem + var(--aun-header-gap) + 1rem);
     inset-block-end: 0.25rem;
+    justify-content: center;
+    width: 2.25rem;
+    padding-inline: 0;
+    font-size: 0.5625rem;
+    letter-spacing: 0.02em;
     margin: 0;
     transform: translateX(-50%);
     pointer-events: none;
