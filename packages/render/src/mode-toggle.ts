@@ -4,4 +4,4 @@
  * vendored byte for byte into ./nav by apps/www/scripts/sync-fanous.ts (`check:fanous` fails on any
  * difference). This module keeps the import path www, the scholar sites and apps/dev already use.
  */
-export { MODE_ICON_ATTRS, MODE_TOGGLE_LABELS, MOON_ICON_BODY, SUN_ICON_BODY, modeIconSvg, modeToggleLabel } from './nav/mode-toggle.js';
+export { MODE_ICON_ATTRS, MODE_TOGGLE_LABELS, MOON_ICON_BODY, MOON_ICON_PATH, SUN_ICON_BODY, modeIconSvg, modeToggleLabel } from './nav/mode-toggle.js';
