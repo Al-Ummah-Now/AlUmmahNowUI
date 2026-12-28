@@ -75,12 +75,14 @@ for (const text of [100, 130, 150, 200]) for (const l of LOCALES) for (const ins
             if (places !== 1) say(`${name} is in ${places} places`);
           }
           if (text === 100 && s.menu.length) say(`left the bar at the normal size: ${s.menu.join(', ')}`);
+          // at the normal size the contract sets the logo's link against the menu button; its own 4px padding is the space seen
+          const menuGap = s.width >= 20 * rem ? -0.5 : 3;
           s.bar.forEach((b, i) => {
             if (b.left < -0.5 || b.right > s.width + 0.5) say(`${b.name} leaves the screen`);
             if (b.cut) say(`${b.name} is cut`);
             if (b.height < 40 || b.right - b.left < (s.width >= 20 * rem ? 36 : 40)) say(`${b.name} is ${(b.right - b.left).toFixed(0)}x${b.height.toFixed(0)}`);
             const next = s.bar[i + 1];
-            if (next && next.left - b.right < 3) say(`${b.name} and ${next.name} are ${(next.left - b.right).toFixed(1)}px apart`);
+            if (next && next.left - b.right < (b.name === "menu" || next.name === "menu" ? menuGap : 3)) say(`${b.name} and ${next.name} are ${(next.left - b.right).toFixed(1)}px apart`);
           });
           if (theme === 'fawanees') await page.screenshot({ path: `e2e-artifacts/header-text/${zoom ? 'webkit-' : ''}${inside ? 'in' : 'out'}-${l}-${width}-text${text}.png` });
         }
@@ -118,6 +120,8 @@ for (const text of [100, 130, 150, 200]) for (const l of LOCALES) for (const ins
 }
 
 test.describe('the marks of Arabic letters', () => {
+  // The check paints the field black and white with its own style element, which the site's CSP refuses
+  test.use({ bypassCSP: true });
   test.use({ deviceScaleFactor: 3, viewport: { width: 1280, height: 800 }, isMobile: false });
   test('the header search cuts no hamza, in the hint or typed', async ({ page, context }, info) => {
     test.setTimeout(120_000);
