@@ -278,7 +278,8 @@ for (const l of ['en', 'ar'] as const) {
       await expect(page.locator('.site-nav')).toBeHidden();
       await expect(menu).toBeVisible();
       const mb = (await menu.boundingBox())!;
-      expect([mb.width, mb.height]).toEqual([40, 40]);
+      // signed out below 360px the shared header narrows its icon buttons to 36px (still 40px tall), so nothing overlaps
+      expect([mb.width, mb.height], `${w}`).toEqual([w < 360 ? 36 : 40, 40]);
       expect(rtl ? w - (mb.x + mb.width) : mb.x, `${w}`).toBe(w < 640 ? 12 : 16);
       // the panel opens without script, right under the bar, with the same links (aria-current kept)
       await menu.click();
@@ -309,7 +310,7 @@ for (const l of ['en', 'ar'] as const) {
       expect((await page.locator('.site-header').boundingBox())!.height, `long name ${w}`).toBe(bar);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `long name ${w} no sideways scroll`).toBe(true);
       const mode = (await page.locator('.aun-mode').boundingBox())!;
-      expect(mode.width, `long name ${w}`).toBe(40);
+      expect(mode.width, `long name ${w}`).toBe(w < 360 ? 36 : 40);
       expect(mode.x >= 0 && mode.x + mode.width <= w, `long name ${w} tools inside`).toBe(true);
       // never a cut name: when it doesn't fit whole the bar shows the logo alone (fitBrand), the name stays the link's name
       await expect(page.locator('.site-header .aun-brand')).toHaveAccessibleName(LONG_NAME[l]);

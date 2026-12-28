@@ -115,7 +115,8 @@ for (const l of LOCALES) {
       }
       await expect(menu).toBeVisible();
       const mb = await box(page, '.aun-menu-collapse');
-      expect([mb.width, mb.height]).toEqual([40, 40]);
+      // signed out below 360px the shared header narrows its icon buttons to 36px (still 40px tall), so nothing overlaps
+      expect([mb.width, mb.height], `${w}`).toEqual([w < 360 ? 36 : 40, 40]);
       expect(rtl ? w - (mb.x + mb.width) : mb.x, `${w}`).toBe(w < 640 ? 12 : 16);
       // the panel opens without script, right under the bar: the same links (aria-current kept)
       await menu.click();
