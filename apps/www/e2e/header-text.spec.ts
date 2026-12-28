@@ -124,7 +124,8 @@ for (const text of [100, 130, 150, 200]) for (const l of LOCALES) for (const ins
 test.describe('the marks of Arabic letters', () => {
   // The check paints the field black and white with its own style element, which the site's CSP refuses
   test.use({ bypassCSP: true });
-  test.use({ deviceScaleFactor: 3, viewport: { width: 1280, height: 800 }, isMobile: false });
+  // Small and still: at 3x the moving street takes seconds a frame on a runner without a graphics card
+  test.use({ deviceScaleFactor: 3, viewport: { width: 1280, height: 300 }, isMobile: false, colorScheme: 'dark', contextOptions: { reducedMotion: 'reduce' } });
   test('the header search cuts no hamza, in the hint or typed', async ({ page, context }, info) => {
     test.setTimeout(120_000);
     await page.goto('/ar/articles/');
