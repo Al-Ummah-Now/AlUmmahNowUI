@@ -3575,6 +3575,13 @@ html.fanous-street .reading :is(.prose :is(h1, h2, h3, h4), .pb-b.pb-t-none .pb-
     padding-inline-end: 4px;
   }
 }
+/* below 375px, signed out in Arabic: the icon buttons take the 36px width the shared header gives them below
+   360px (still 40px tall). At 360px, where the search icon is back, a wider system font squeezed the logo to 28px */
+@media (max-width: 23.43rem) {
+  .site-header:lang(ar):has(.aun-signin) .aun-icon-btn {
+    min-width: 2.25rem;
+  }
+}
 /* on phones the QA / STAGE badge (never in production) leaves the row, so it never takes the brand's
    room (in Arabic at 400-639px it collapsed the wordmark): centred on the logo's lower edge (padding
    + 40px menu button + gap + half the 32px logo), as narrow as the shared header's, so STAGE stays off the menu button; it never takes a tap */

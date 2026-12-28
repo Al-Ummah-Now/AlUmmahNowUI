@@ -75,10 +75,10 @@ for (const l of LOCALES) {
   });
 
   test(`${l}: one line on every screen, full width, one typeface; below 1024px the menu panel holds the links and search`, async ({ page }) => {
-    // 13 widths, each opening the sheet and the panel: a minute is not enough on WebKit
+    // 15 widths, each opening the sheet and the panel: a minute is not enough on WebKit
     test.slow();
     const rtl = l === 'ar';
-    for (const [w, bar] of [[1440, 64], [1280, 64], [1024, 64], [1023, 64], [800, 64], [640, 64], [639, 56], [480, 56], [430, 56], [412, 56], [400, 56], [390, 56], [360, 56], [320, 56]] as const) {
+    for (const [w, bar] of [[1440, 64], [1280, 64], [1024, 64], [1023, 64], [800, 64], [640, 64], [639, 56], [480, 56], [430, 56], [412, 56], [400, 56], [390, 56], [375, 56], [360, 56], [320, 56]] as const) {
       await page.setViewportSize({ width: w, height: 844 });
       await page.goto(`/${l}/articles/`);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w} no sideways scroll`).toBe(true);
@@ -116,8 +116,8 @@ for (const l of LOCALES) {
       }
       await expect(menu).toBeVisible();
       const mb = await box(page, '.aun-menu-collapse');
-      // signed out below 360px the shared header narrows its icon buttons to 36px (still 40px tall), so nothing overlaps
-      expect([mb.width, mb.height], `${w}`).toEqual([w < 360 ? 36 : 40, 40]);
+      // signed out below 360px (in Arabic below 375px) the icon buttons are 36px wide (still 40px tall), so nothing overlaps
+      expect([mb.width, mb.height], `${w}`).toEqual([w < (rtl ? 375 : 360) ? 36 : 40, 40]);
       expect(rtl ? w - (mb.x + mb.width) : mb.x, `${w}`).toBe(w < 640 ? 12 : 16);
       // the panel opens without script, right under the bar: the same links (aria-current kept)
       await menu.click();
@@ -145,7 +145,7 @@ for (const l of LOCALES) {
   test(`${l}: signed in, still one line from 320px to 1440px`, async ({ page }) => {
     test.slow();
     await signedIn(page);
-    for (const [w, bar] of [[1440, 64], [1280, 64], [1024, 64], [1023, 64], [800, 64], [640, 64], [639, 56], [480, 56], [430, 56], [412, 56], [400, 56], [390, 56], [360, 56], [320, 56]] as const) {
+    for (const [w, bar] of [[1440, 64], [1280, 64], [1024, 64], [1023, 64], [800, 64], [640, 64], [639, 56], [480, 56], [430, 56], [412, 56], [400, 56], [390, 56], [375, 56], [360, 56], [320, 56]] as const) {
       await page.setViewportSize({ width: w, height: 844 });
       await page.goto(`/${l}/articles/`);
       await expect(page.locator('#account .aun-acct-btn')).toBeVisible();
