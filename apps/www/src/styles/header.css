@@ -188,8 +188,3 @@ html:not([data-js]) .site-header :is(.aun-mode, .aun-more-mode) {
 :is(.aun-mode, .aun-more-mode)[data-current='dark'] .mode-moon {
   display: none;
 }
-
-/* larger text: a menu taller than the phone scrolls; its rows keep the height of their words, two lines too */
-.site-header .aun-header-panel :is(a, button) {
-  flex: none;
-}

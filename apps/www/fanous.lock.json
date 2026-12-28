@@ -2,7 +2,7 @@
   "repo": "Al-Ummah-Now/AlUmmahNow",
   "ref": "1e5cb8bc24e74372a21e0247daa31794416cf283",
   "streetRef": "e11f301e1bff74a734db2314fb239b896c187d86",
-  "navRef": "274a029d3796430bc5240df5223f5d8b70db4525",
+  "navRef": "ce0790e7021f2400425a6c8d0471823dd110bf95",
   "source": "apps/web/src/theme/site-themes.css",
   "sourceSha256": "6fcda315744d8f5ce8063ad2b05f4e9b554a0e04446e71534f2a624be9769f05",
   "street": {
@@ -19,7 +19,7 @@
   "outputs": {
     "../../packages/render/src/styles/fanous-themes.generated.css": "076c0836e595e87f7c4d5f5bc2e5e6bf6973d7d38d3a6213431bddb59fcf3061",
     "../../packages/render/src/themes/site-themes.generated.ts": "7eecab7ceab46092b3a09a0d0830cd6a45c40674c0a7173585bee033be024222",
-    "src/styles/aun-nav.generated.css": "0f6a04e882acacef4006456cc914242e7149035abaa5accc8c20a690a2438a86",
+    "src/styles/aun-nav.generated.css": "cc8e89d77f7aa01e79eacf25adbea0098a835c80777ac4e5c9c58ae4f129c5c3",
     "../../packages/render/src/styles/aun-surfaces.generated.css": "c78f291a75e1cd22857714822941d271d4d8ad3ce25aeab835d7ed47fc9bac34",
     "public/aun-nav/icons/www.webp": "b0feb2c79ff71890862210489b49db96fb0d90f58d7818279f6bec53ae032b56",
     "public/aun-nav/icons/videos.webp": "856d631b870c5805002379271469e1dd475a23f3b07d61f5141b7f8149fd3366",
@@ -30,7 +30,7 @@
     "../sites/public/aun-nav/icons/www.webp": "b0feb2c79ff71890862210489b49db96fb0d90f58d7818279f6bec53ae032b56",
     "../sites/public/aun-nav/icons/videos.webp": "856d631b870c5805002379271469e1dd475a23f3b07d61f5141b7f8149fd3366",
     "../sites/public/aun-nav/icons/profile.webp": "736e4650c588af4d08e9a5e065265026bd0332e8d5700f630eaf033b9147a2db",
-    "src/styles/aun-nav-fonts.generated.css": "59b3c5ac20d886d47485e1d383d6009d935f8a4700a77d352cebaaf82eae8440",
+    "src/styles/aun-nav-fonts.generated.css": "c98bb9549d10f4ceb04443c93918d7942c57d873b36f73b48be636b016c37a46",
     "public/aun-nav/fonts/amiri-arabic-400-normal.woff2": "9abf8a10b4a2f27b698740522c9beec9ded7728aeef0738ac0d6e175bf6249d7",
     "../sites/public/aun-nav/fonts/amiri-arabic-400-normal.woff2": "9abf8a10b4a2f27b698740522c9beec9ded7728aeef0738ac0d6e175bf6249d7",
     "public/aun-nav/fonts/amiri-arabic-700-normal.woff2": "c775d9f8c3a7cf0d0c2bb5246dd699e8c09bf6f8758e1be0b98939331b18bcce",
