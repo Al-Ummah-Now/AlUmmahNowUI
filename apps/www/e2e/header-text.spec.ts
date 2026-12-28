@@ -124,8 +124,7 @@ for (const text of [100, 130, 150, 200]) for (const l of LOCALES) for (const ins
 test.describe('the marks of Arabic letters', () => {
   // The check paints the field black and white with its own style element, which the site's CSP refuses
   test.use({ bypassCSP: true });
-  // Small and still: at 3x the moving street takes seconds a frame on a runner without a graphics card
-  test.use({ deviceScaleFactor: 3, viewport: { width: 1280, height: 300 }, isMobile: false, colorScheme: 'dark', contextOptions: { reducedMotion: 'reduce' } });
+  test.use({ deviceScaleFactor: 3, viewport: { width: 1280, height: 800 }, isMobile: false });
   test('the header search cuts no hamza, in the hint or typed', async ({ page, context }, info) => {
     test.setTimeout(120_000);
     await page.goto('/ar/articles/');
@@ -133,7 +132,7 @@ test.describe('the marks of Arabic letters', () => {
     const input = page.locator('#site-search-input');
     // Only the paint is made plain, so the letters can be measured: white on black, in the font of the input
     await page.addStyleTag({ content: `.measure,.measure *{background:#000!important;border-color:#000!important;box-shadow:none!important;outline:0!important}
-      .measure :not(input){visibility:hidden}.measure input#site-search-input{color:#fff!important;caret-color:transparent}.measure input#site-search-input::placeholder{color:#fff!important;opacity:1!important}
+      .measure :not(input){visibility:hidden}.measure input#site-search-input{visibility:visible;color:#fff!important;caret-color:transparent}.measure input#site-search-input::placeholder{color:#fff!important;opacity:1!important}
       #whole{position:fixed;inset:0 0 auto;height:140px;padding:24px;background:#000;color:#fff;z-index:99999}` });
     const letters = async (sel: string) => decoder.evaluate(async (data) => {
       const img = new Image();
