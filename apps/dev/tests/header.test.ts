@@ -71,7 +71,8 @@ describe('dev header = www header', () => {
       expect(panel).toBeGreaterThan(0);
       expect(panel).toBeLessThan(src.indexOf('</header>'));
     }
-    const icons = (src: string) => [...src.matchAll(/modeIconSvg\('(sun|moon)', '([^']+)'\)/g)].map((m) => m.slice(1).join(' '));
+    // the markup only: www's menu row (larger text) builds the same pair in its script part
+    const icons = (src: string) => [...src.slice(src.indexOf('<header')).matchAll(/modeIconSvg\('(sun|moon)', '([^']+)'\)/g)].map((m) => m.slice(1).join(' '));
     expect(icons(DEV_HEADER)).toEqual(icons(WWW_HEADER));
   });
 

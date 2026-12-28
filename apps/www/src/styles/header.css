@@ -119,11 +119,12 @@
 }
 /* Under 360px an Arabic bar that is signed out has no room for the search icon: «تسجيل الدخول» is 34px
    wider than "Sign in", and www's bar also holds the menu button. There the icon leaves the bar and the
-   menu panel links to the search page. Everywhere else the panel has no search entry. */
+   menu panel links to the search page. Everywhere else the panel has no search entry, but for larger text: below
+   20rem the search leaves the bar in both languages, for the shared row that opens its sheet (NAV.md "Larger text"). */
 .aun-header-panel .panel-search {
   display: none;
 }
-@media (max-width: 22.49rem) {
+@media (min-width: 20rem) and (max-width: 22.49rem) {
   .site-header:lang(ar):has(.aun-signin) .aun-search-open {
     display: none;
   }
@@ -171,7 +172,7 @@
 }
 
 /* ---------- Light / Dark (needs JS: shown once the head script ran) ---------- */
-html:not([data-js]) .site-header .aun-mode {
+html:not([data-js]) .site-header :is(.aun-mode, .aun-more-mode) {
   display: none;
 }
 .site-header .aun-mode {
@@ -182,7 +183,8 @@ html:not([data-js]) .site-header .aun-mode {
   grid-area: 1 / 1;
 }
 /* the Moon while light (switches to dark), the Sun while dark */
-.aun-mode[data-current='light'] .mode-sun,
-.aun-mode[data-current='dark'] .mode-moon {
+:is(.aun-mode, .aun-more-mode)[data-current='light'] .mode-sun,
+:is(.aun-mode, .aun-more-mode):not([data-current]) .mode-sun,
+:is(.aun-mode, .aun-more-mode)[data-current='dark'] .mode-moon {
   display: none;
 }
