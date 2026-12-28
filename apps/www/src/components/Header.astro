@@ -20,7 +20,7 @@ import type { NavItem } from '../lib/cms-types';
 import { libraryUrl } from '../lib/embeds';
 import type { Config } from '../lib/env';
 import type { Locale } from '../lib/locale';
-import { BACK_ICON_BODY, HEADER_LABELS, SEARCH_ICON_BODY, brandHtml, envBadgeHtml, langButtonHtml, menuButtonHtml, signInHtml } from '../../../../packages/render/src/nav/header.js';
+import { BACK_ICON_BODY, HEADER_LABELS, SEARCH_ICON_BODY, brandHtml, envBadgeHtml, langButtonHtml, menuButtonHtml, moreRowsHtml, signInHtml } from '../../../../packages/render/src/nav/header.js';
 import { MODE_ICON_ATTRS, modeIconSvg, modeToggleLabel } from '../../../../packages/render/src/nav/mode-toggle.js';
 
 interface Props { cfg: Config; locale: Locale; nav: NavItem[]; switchHref: string }
@@ -39,8 +39,12 @@ const videosUrl = libraryUrl(cfg.videosWebUrl, locale);
 // the shared search's icon button and back arrow (nav/header.js searchHtml's markup; NAV.md "Search")
 const searchLabels = HEADER_LABELS[locale];
 const navIcon = (name: string, body: string) => `<svg ${MODE_ICON_ATTRS} class="lucide lucide-${name}" aria-hidden="true" focusable="false">${body}</svg>`;
+// With larger text on a phone, Search, light/dark and language leave the bar for these rows (NAV.md "Larger text").
+// The light/dark row has both icons, as the bar's button: CSS and scripts/theme.ts show and name the one on screen
+const moreRows = moreRowsHtml({ lang: locale, dark: false, href: switchHref, searchId: 'site-search-sheet' })
+  .replace(modeIconSvg('moon'), modeIconSvg('moon', 'mode-moon') + modeIconSvg('sun', 'mode-sun'));
 ---
-<header class="site-header aun-header">
+<header class="site-header aun-header aun-header-more">
   <div class="aun-header-row">
     <Fragment set:html={menuButtonHtml({ lang: locale, panel: 'site-menu' })} />
     <Fragment set:html={brandHtml({ lang: locale, href: `/${locale}/`, logoSrc: '/brand/logo-192.webp' })} />
@@ -110,6 +114,7 @@ const navIcon = (name: string, body: string) => `<svg ${MODE_ICON_ATTRS} class="
        Where the bar has no room for that icon (header.css: under 360px, Arabic, signed out) the panel links to
        the search page instead -->
   <div id="site-menu" class="aun-header-panel" popover>
+    <Fragment set:html={moreRows} />
     <nav class="panel-nav" aria-label={t.a11y.primaryNav}>
       <ul>
         {items.map((i) => (

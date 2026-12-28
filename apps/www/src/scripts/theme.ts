@@ -46,20 +46,28 @@ function applyMode(mode: Mode | null) {
 export function initTheme() {
   const button = document.querySelector<HTMLButtonElement>('#mode-toggle');
   if (!button) return;
+  // The same control in the menu, where it goes with larger text on a phone (Header.astro)
+  const row = document.querySelector<HTMLButtonElement>('.site-header [data-aun-mode]');
   const show = () => {
     const mode = currentMode();
     button.dataset.current = mode;
     const label = (mode === 'dark' ? button.dataset.labelLight : button.dataset.labelDark) ?? '';
     button.setAttribute('aria-label', label);
     button.setAttribute('title', label);
+    if (!row) return;
+    row.dataset.current = mode;
+    const words = row.querySelector('span');
+    if (words) words.textContent = label;
   };
-
-  button.addEventListener('click', () => {
+  const toggle = () => {
     const mode: Mode = currentMode() === 'dark' ? 'light' : 'dark';
     saveMode(mode);
     applyMode(mode);
     show();
-  });
+  };
+
+  button.addEventListener('click', toggle);
+  row?.addEventListener('click', toggle);
   // No choice yet: the device's setting changed
   darkQuery().addEventListener('change', show);
   // Another tab changed it

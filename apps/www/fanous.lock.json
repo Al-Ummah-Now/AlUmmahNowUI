@@ -2,7 +2,7 @@
   "repo": "Al-Ummah-Now/AlUmmahNow",
   "ref": "1e5cb8bc24e74372a21e0247daa31794416cf283",
   "streetRef": "e11f301e1bff74a734db2314fb239b896c187d86",
-  "navRef": "cc5202d57d8a52a2b4fb65053e6a33b7033ee5ac",
+  "navRef": "6b45581d38ab6d8bef7d1e9ff179e3f561ea62f6",
   "source": "apps/web/src/theme/site-themes.css",
   "sourceSha256": "6fcda315744d8f5ce8063ad2b05f4e9b554a0e04446e71534f2a624be9769f05",
   "street": {
@@ -11,15 +11,15 @@
     "packages/fanous-tokens/street/fanous-street.css": "11dc3f7a5f97eaafc8fbbf800a446665c401952616aa8ce9d64bb31e086453ac"
   },
   "nav": {
-    "packages/fanous-tokens/nav/header.js": "d4793248fede578606e0906fce7c6672903e8efe5cf3ee2599d948a089a5f98c",
-    "packages/fanous-tokens/nav/header.d.ts": "5162f25ae31a76fa7c79c74f0c70f45c292fd4869320f1d1ad8052dc081aa09d",
+    "packages/fanous-tokens/nav/header.js": "410ece71a1c773949711f003a6f9fd04337403635fa8b1b3746a4a34650785c1",
+    "packages/fanous-tokens/nav/header.d.ts": "ccb7ac4068b2e29994c48b7114bc3ac324f105c5d1d49918959ba5e3007e9dfd",
     "packages/fanous-tokens/nav/mode-toggle.js": "87daa6ef56dd897e9b9d0d606e1d9eac2be4ec580aefaf453085efb87c63419f",
     "packages/fanous-tokens/nav/mode-toggle.d.ts": "1ef35120a0f5776d4f4eb6f64bae75289a3083f2bbb0d74eb8354c6ea8885006"
   },
   "outputs": {
     "../../packages/render/src/styles/fanous-themes.generated.css": "076c0836e595e87f7c4d5f5bc2e5e6bf6973d7d38d3a6213431bddb59fcf3061",
     "../../packages/render/src/themes/site-themes.generated.ts": "7eecab7ceab46092b3a09a0d0830cd6a45c40674c0a7173585bee033be024222",
-    "src/styles/aun-nav.generated.css": "13404c181f75130cf9102241022f8f8da754bcccf0e8fdcd3912b8a365a0e6d1",
+    "src/styles/aun-nav.generated.css": "03a1070f6cb2b4a5bb705618abf2e1c08b5388fc97c54d37b4a805b9bffd0828",
     "../../packages/render/src/styles/aun-surfaces.generated.css": "c78f291a75e1cd22857714822941d271d4d8ad3ce25aeab835d7ed47fc9bac34",
     "public/aun-nav/icons/www.webp": "b0feb2c79ff71890862210489b49db96fb0d90f58d7818279f6bec53ae032b56",
     "public/aun-nav/icons/videos.webp": "856d631b870c5805002379271469e1dd475a23f3b07d61f5141b7f8149fd3366",
@@ -30,7 +30,7 @@
     "../sites/public/aun-nav/icons/www.webp": "b0feb2c79ff71890862210489b49db96fb0d90f58d7818279f6bec53ae032b56",
     "../sites/public/aun-nav/icons/videos.webp": "856d631b870c5805002379271469e1dd475a23f3b07d61f5141b7f8149fd3366",
     "../sites/public/aun-nav/icons/profile.webp": "736e4650c588af4d08e9a5e065265026bd0332e8d5700f630eaf033b9147a2db",
-    "src/styles/aun-nav-fonts.generated.css": "f53b8df7ee22a0786ce586a58340be78ad931b3eb9fe96e3ac823ea1cb8765f9",
+    "src/styles/aun-nav-fonts.generated.css": "506af607015ba39b78fefb6831d344372948152d6e5fd5b8213c13d5a584470d",
     "public/aun-nav/fonts/amiri-arabic-400-normal.woff2": "9abf8a10b4a2f27b698740522c9beec9ded7728aeef0738ac0d6e175bf6249d7",
     "../sites/public/aun-nav/fonts/amiri-arabic-400-normal.woff2": "9abf8a10b4a2f27b698740522c9beec9ded7728aeef0738ac0d6e175bf6249d7",
     "public/aun-nav/fonts/amiri-arabic-700-normal.woff2": "c775d9f8c3a7cf0d0c2bb5246dd699e8c09bf6f8758e1be0b98939331b18bcce",
@@ -54,8 +54,8 @@
     "../../packages/render/src/themes/fanous-street.generated.js": "021a3d26a02fc00c88e48f311b8eacabdb39a6f0a1e903525e07a6182d3c98e0",
     "../../packages/render/src/themes/fanous-street.generated.d.ts": "80a7ec182730c96d7536e4b041a9716185258709e42fb6ddc665b1c610afa35c",
     "../../packages/render/src/styles/fanous-street.generated.css": "661f31fdcfb2967d3762f2fc2df12c3c87dab4c60fe05e8abedd7d44655fe990",
-    "../../packages/render/src/nav/header.js": "d4793248fede578606e0906fce7c6672903e8efe5cf3ee2599d948a089a5f98c",
-    "../../packages/render/src/nav/header.d.ts": "5162f25ae31a76fa7c79c74f0c70f45c292fd4869320f1d1ad8052dc081aa09d",
+    "../../packages/render/src/nav/header.js": "410ece71a1c773949711f003a6f9fd04337403635fa8b1b3746a4a34650785c1",
+    "../../packages/render/src/nav/header.d.ts": "ccb7ac4068b2e29994c48b7114bc3ac324f105c5d1d49918959ba5e3007e9dfd",
     "../../packages/render/src/nav/mode-toggle.js": "87daa6ef56dd897e9b9d0d606e1d9eac2be4ec580aefaf453085efb87c63419f",
     "../../packages/render/src/nav/mode-toggle.d.ts": "1ef35120a0f5776d4f4eb6f64bae75289a3083f2bbb0d74eb8354c6ea8885006"
   }
