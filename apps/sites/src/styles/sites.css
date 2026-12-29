@@ -193,6 +193,10 @@ html:not([data-js]) .site-header .aun-more-mode {
 html:not([data-signed-in]) .site-header[data-fold='signin'] .site-more-signin {
   display: flex !important;
 }
+/* the rows wear the header's typeface, as the site's own links under them */
+.site-header .aun-header-panel[popover] .aun-more {
+  font-family: inherit;
+}
 /* the QA / stage badge stands on the logo below 480px: kept there, not on the end of the name */
 @media (max-width: 29.99rem) {
   .site-header .aun-header-row {

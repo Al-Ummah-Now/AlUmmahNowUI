@@ -22,7 +22,12 @@ export function fitHeader(header = document.querySelector<HTMLElement>('.site-he
   const canFold = !!header.querySelector('.aun-header-panel .aun-more');
   const canFoldSignIn = !!header.querySelector('.site-more-signin');
 
-  const oneLine = () => name.scrollWidth <= name.clientWidth + 1;
+  // measured to a part of a pixel: scrollWidth is rounded, and a zoomed page has fractions
+  const text = document.createRange();
+  const oneLine = () => {
+    text.selectNodeContents(name.firstElementChild ?? name);
+    return text.getBoundingClientRect().width <= name.getBoundingClientRect().width + 0.25;
+  };
   const fits = (lines: number) => {
     const style = getComputedStyle(name);
     const height = name.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
