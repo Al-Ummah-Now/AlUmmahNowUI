@@ -70,6 +70,8 @@ const bar = (page: Page) =>
       if (i && b.r.left < boxes[i - 1]!.r.right - 0.5) problems.push(`${b.what} on ${boxes[i - 1]!.what}`);
     });
     if (document.documentElement.scrollWidth > innerWidth) problems.push('the page scrolls sideways');
+    // on several lines nothing clips the dots under the last one
+    if ('nameWrap' in header.dataset) for (let e: HTMLElement | null = name; e && e !== header.parentElement; e = e.parentElement) if (getComputedStyle(e).overflowY !== 'visible') problems.push(`${e.className} clips the name`);
     const h = header.getBoundingClientRect();
     const pad = parseFloat(getComputedStyle(name).paddingTop);
     if (box.top + pad < h.top || box.bottom - pad > h.bottom) problems.push('the name is taller than the bar');

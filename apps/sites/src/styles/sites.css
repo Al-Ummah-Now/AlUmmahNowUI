@@ -172,6 +172,11 @@ html:not([data-js]) .site-header .aun-brand-name,
 .site-header[data-name-wrap] .aun-brand {
   padding-block: 0;
 }
+/* its lines are measured to fit the width, so nothing needs cutting: some fonts draw low letters («بن») far under the line */
+.site-header[data-name-wrap] :is(.aun-brand, .aun-brand-text, .aun-brand-name) {
+  min-width: 0;
+  overflow: visible;
+}
 /* a compound name («عبد الرحمن») is not broken between lines */
 .site-name-unit {
   white-space: nowrap;
