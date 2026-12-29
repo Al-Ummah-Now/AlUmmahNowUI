@@ -81,6 +81,7 @@ export const THEMES = ['fawanees', 'lantern', 'nahas', 'zujaj'] as const;
 export const HEADER_NAMES = {
   short: { en: 'Sh. Mustafa Elbadry', ar: 'الشيخ مصطفى البدري' },
   middle: { en: 'Sheikh Abdurrahman Almansouri', ar: 'الشيخ الدكتور عبد الرحمن المنصوري' },
+  compound: { en: 'Sh. Abdullah bin Abdulaziz Almansouri', ar: 'الشيخ عبد الله بن عبد العزيز المنصوري' },
   long: LONG_NAME,
 };
 export const headerHost = (theme: string, name: string) => `header-${theme}-${name}.sites.localhost`;

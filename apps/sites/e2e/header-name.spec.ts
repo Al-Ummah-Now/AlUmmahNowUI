@@ -1,7 +1,7 @@
 /**
  * A scholar site's own name comes first in its header (src/scripts/header-fit.ts): on every phone from 320px it is shown
  * whole, on up to three lines; light/dark and language make room for it and are then in the menu. Only a name that doesn't
- * fit at the smallest size is shortened, after a whole word. Every built-in theme, en and ar, signed in and out, at the
+ * fit at the smallest size is shortened, after a whole word. A compound name («عبد الرحمن», "bin Abdulaziz") is one word. Every built-in theme, en and ar, signed in and out, at the
  * normal text size and at 200% (Chrome: the reader's text size; Safari: page zoom).
  * Pictures: e2e-artifacts/header-name/.
  */
@@ -9,7 +9,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { HEADER_NAMES, HOSTS, SITES_PORT, THEMES, headerHost } from './stub-data.ts';
 
 const WIDTHS = [320, 344, 360, 375, 390, 412, 430];
-const PICTURES = [320, 412];
+const PICTURES = [320, 360, 412];
 const at = (host: string, path: string) => `http://${host}:${SITES_PORT}${path}`;
 
 /** A phone context at a text size; in Safari's engine zoom halves the page's own pixels. */
@@ -42,20 +42,26 @@ const bar = (page: Page) =>
     const header = document.querySelector<HTMLElement>('.site-header')!;
     const name = header.querySelector<HTMLElement>('.aun-brand-name')!;
     const visible = name.querySelector('[aria-hidden]') ?? name;
-    const node = visible.firstChild!;
-    const range = document.createRange();
     const box = name.getBoundingClientRect();
-    const tops = new Set<number>();
     const problems: string[] = [];
-    for (const word of node.textContent!.matchAll(/\S+/g)) {
-      range.setStart(node, word.index);
-      range.setEnd(node, word.index + word[0].length);
-      const rects = [...range.getClientRects()].filter((r) => r.width > 0);
-      if (!rects.length) problems.push(`«${word[0]}» not shown`);
-      if (rects.some((r) => Math.abs(r.top - rects[0]!.top) > r.height / 2)) problems.push(`«${word[0]}» broken`);
-      const r = range.getBoundingClientRect();
-      if (r.left < box.left - 1 || r.right > box.right + 1) problems.push(`«${word[0]}» cut`);
-      tops.add(Math.round(rects[0]?.top ?? 0));
+    // the last word of each line, by the line's top
+    const ends = new Map<number, string>();
+    const texts = document.createTreeWalker(visible, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    for (let node = texts.nextNode(); node; node = texts.nextNode()) {
+      for (const word of node.textContent!.matchAll(/\S+/g)) {
+        if (word[0] === '…') continue;
+        range.setStart(node, word.index);
+        range.setEnd(node, word.index + word[0].length);
+        const rects = [...range.getClientRects()].filter((r) => r.width > 0);
+        if (!rects.length) problems.push(`«${word[0]}» not shown`);
+        if (rects.some((r) => Math.abs(r.top - rects[0]!.top) > r.height / 2)) problems.push(`«${word[0]}» broken`);
+        const r = range.getBoundingClientRect();
+        if (r.left < box.left - 1 || r.right > box.right + 1) problems.push(`«${word[0]}» cut`);
+        // glyphs of another font may stand a little higher on the same line
+        const line = [...ends.keys()].find((top) => Math.abs(top - r.top) < r.height / 3) ?? r.top;
+        ends.set(line, word[0]);
+      }
     }
     const shown = (sel: string) => !!header.querySelector(sel)?.getClientRects().length;
     const boxes = [...header.querySelectorAll('.aun-menu-btn, .aun-brand, .aun-header-tools > *')].filter((e) => e.getClientRects().length).map((e) => ({ what: e.className.split(' ').slice(0, 2).join('.'), r: e.getBoundingClientRect() })).sort((a, b) => a.r.left - b.r.left);
@@ -70,7 +76,10 @@ const bar = (page: Page) =>
     return {
       problems,
       name: visible.textContent!,
-      lines: tops.size,
+      full: name.querySelector('.aun-visually-hidden')?.textContent ?? name.textContent!,
+      whole: visible === name,
+      ends: [...ends.values()],
+      lines: ends.size,
       logo: shown('.aun-brand-mark'),
       size: parseFloat(getComputedStyle(name).fontSize),
       height: h.height / parseFloat(getComputedStyle(document.documentElement).fontSize),
@@ -83,7 +92,7 @@ const LABELS = { en: { signIn: 'Sign in', lang: 'Switch to Arabic: العربي�
 for (const theme of THEMES) for (const text of [100, 200]) for (const signedIn of [false, true]) {
   test(`${theme}, ${text}%, signed ${signedIn ? 'in' : 'out'}: the site's name comes first`, async ({ context }, info) => {
     test.skip(info.project.name === 'desktop', 'phones');
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     const safari = info.project.name === 'iphone';
     const { page, width, close } = await phone(context, text, safari);
     if (signedIn) await signIn(page);
@@ -102,7 +111,9 @@ for (const theme of THEMES) for (const text of [100, 200]) for (const signedIn o
           problems.push(...b.problems.map((p) => `${where}: ${p}`));
           if (b.height !== 3.5) problems.push(`${where}: the bar is ${b.height}rem`);
           if (b.lines > 3) problems.push(`${where}: ${b.lines} lines`);
-          const whole = b.name === names[l];
+          const whole = b.whole && b.name === names[l];
+          if (b.full !== names[l]) problems.push(`${where}: the full name reads ${b.full}`);
+          for (const end of b.ends) if (/^(عبد|بن|bin|Sh\.)…?$/.test(end)) problems.push(`${where}: a line ends with ${end}: ${b.name}`);
           if (!whole && !(b.name.endsWith('…') && `${names[l]} `.startsWith(`${b.name.slice(0, -1)} `))) problems.push(`${where}: shortened inside a word: ${b.name}`);
           if (!whole && length !== 'long') problems.push(`${where}: shortened to ${b.name}`);
           // at the normal text size Sign in is never in the menu
