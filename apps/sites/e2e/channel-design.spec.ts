@@ -36,7 +36,8 @@ test('both modes: the channel’s theme over the site’s, its colours per mode,
   await expect(html).not.toHaveAttribute('data-mode-lock', /.*/);
   expect(await rootVar(page, PRIMARY)).toBe(DESIGN_FAWANEES.design.vars.light![PRIMARY]);
   // The viewer switches to dark: the dark set
-  await page.getByTestId('theme-toggle').click();
+  if (!(await page.getByTestId('theme-toggle').isVisible())) await page.locator('.aun-menu-btn').click();
+  await page.locator('.site-header :is([data-mode-toggle], [data-aun-mode]):visible').click();
   await expect(html).toHaveAttribute('data-mode', 'dark');
   expect(await rootVar(page, PRIMARY)).toBe(DESIGN_FAWANEES.design.vars.dark![PRIMARY]);
   // A dark device with no stored choice: the dark set too

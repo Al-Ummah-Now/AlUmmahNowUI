@@ -6,7 +6,9 @@
  * menu (below 1024px) · the site's lockup · env badge · the site's own links · language · light/dark · account (or Sign in;
  * neither when sign-in isn't configured, cfg.signIn). Below 1024px the site's links leave the bar
  * (`aun-collapse`) and the menu button opens them in the `.aun-header-panel` popover (no script
- * needed), so the bar is one 64px (56px) line on every screen. The account button and menu are drawn here and filled from /auth/me by
+ * needed), so the bar is one 64px (56px) line on every screen. The site's name comes first: when it doesn't fit whole,
+ * light/dark and language leave the bar for their rows in that menu (src/scripts/header-fit.ts), and a site without links
+ * gets the menu button then. The account button and menu are drawn here and filled from /auth/me by
  * src/scripts/site.ts (the HTML is cached and the same for everyone).
  */
 import { fmt } from '../lib/i18n';
@@ -14,7 +16,7 @@ import { siteName } from '../lib/seo';
 import type { PageContext } from '../lib/context';
 import type { SiteNavItem } from '../lib/site-types';
 import { libraryUrl } from '../../../../packages/render/src/embeds';
-import { envBadgeHtml, langButtonHtml, menuButtonHtml, signInHtml } from '../../../../packages/render/src/nav/header.js';
+import { envBadgeHtml, HEADER_LABELS, langButtonHtml, menuButtonHtml, moreRowsHtml, signInHtml } from '../../../../packages/render/src/nav/header.js';
 import { siteDesign } from '../lib/channel-design';
 import { modeIconSvg, modeToggleLabel } from '../../../../packages/render/src/nav/mode-toggle.js';
 import { siteBrandHtml } from '../../../../packages/render/src/site-brand';
@@ -53,11 +55,19 @@ const videosHref = libraryUrl(cfg.videosWebUrl, locale);
 const modeLocked = siteDesign(site).forcedMode !== null;
 const toDark = modeToggleLabel(locale, false);
 const toLight = modeToggleLabel(locale, true);
+const signInHref = `/auth/login?return=${encodeURIComponent(returnTo)}&lang=${locale}`;
+// The menu's rows for the controls that left the bar: only those this site has. The light/dark row has both icons, as the
+// bar's button
+const [modeRow = '', langRow = ''] = moreRowsHtml({ lang: locale, dark: false, href: switchHref ?? '' })
+  .replace(modeIconSvg('moon'), modeIconSvg('moon', 'mode-moon') + modeIconSvg('sun', 'mode-sun'))
+  .split(/(?=<a )/);
+const moreRows = (modeLocked ? '' : modeRow) + (switchHref ? langRow : '');
+const hasMenu = items.length > 0 || moreRows !== '';
 const icon = (id: string) => `<img class="aun-app-icon" data-app="${id}" src="/aun-nav/icons/${id}.webp" width="32" height="32" alt="" loading="lazy" decoding="async">`;
 ---
-<header class="site-header aun-header">
+<header class="site-header aun-header aun-header-more">
   <div class="aun-header-row">
-    {items.length > 0 && <Fragment set:html={menuButtonHtml({ lang: locale, panel: 'site-menu' })} />}
+    {hasMenu && <Fragment set:html={menuButtonHtml({ lang: locale, panel: 'site-menu' }).replace('aun-menu-collapse', items.length > 0 ? '$&' : '$& aun-more-menu')} />}
     <Fragment set:html={siteBrandHtml({ lang: locale, href: `/${locale}/`, name, logoSrc: logo })} />
     <Fragment set:html={envBadgeHtml(cfg.appEnv, locale)} />
     <div class="aun-header-primary aun-collapse">
@@ -83,7 +93,7 @@ const icon = (id: string) => `<img class="aun-app-icon" data-app="${id}" src="/a
       {/* Sign-in not configured (no valid SESSION_SECRET): no Sign in and no account menu (cfg.signIn) */}
       {cfg.signIn && (
         <>
-          <Fragment set:html={signInHtml({ lang: locale, href: `/auth/login?return=${encodeURIComponent(returnTo)}&lang=${locale}` })} />
+          <Fragment set:html={signInHtml({ lang: locale, href: signInHref })} />
           <div class="account" id="account" data-testid="site-account">
             <button type="button" class="aun-acct-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="account-menu" data-testid="site-account-button">
               <span class="aun-avatar" aria-hidden="true" data-account-initial></span>
@@ -125,17 +135,21 @@ const icon = (id: string) => `<img class="aun-app-icon" data-app="${id}" src="/a
       )}
     </div>
   </div>
-  {items.length > 0 && (
+  {hasMenu && (
     <div id="site-menu" class="aun-header-panel" popover>
-      <nav aria-label={t.mainNav} class="panel-nav">
-        <ul>
-          {items.map((i) => (
-            <li>
-              <a href={i.href} aria-current={active === i.kind ? 'page' : undefined} rel={i.external ? 'noopener' : undefined}>{i.label}</a>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      {cfg.signIn && <a class="site-more-signin" href={signInHref}>{HEADER_LABELS[locale].signIn}</a>}
+      <Fragment set:html={moreRows} />
+      {items.length > 0 && (
+        <nav aria-label={t.mainNav} class="panel-nav">
+          <ul>
+            {items.map((i) => (
+              <li>
+                <a href={i.href} aria-current={active === i.kind ? 'page' : undefined} rel={i.external ? 'noopener' : undefined}>{i.label}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
     </div>
   )}
 </header>

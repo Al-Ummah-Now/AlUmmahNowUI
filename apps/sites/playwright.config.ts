@@ -27,6 +27,8 @@ export default defineConfig({
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 900 } } },
     { name: 'pixel-7', use: { ...devices['Pixel 7'] } },
+    // the header's name on phones, also in Safari's engine
+    { name: 'iphone', testMatch: 'header-name.spec.ts', use: { ...devices['iPhone 14'] } },
   ],
   webServer: [
     {
