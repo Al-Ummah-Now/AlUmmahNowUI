@@ -13,7 +13,7 @@ import type { PostPageLike } from './types';
 import { normalizeImageUrl } from '../images';
 import { watchUrl } from '../embeds';
 import { dir, type Locale } from '../locale';
-import { plainLines, safeOutsideUrl } from './post-kinds';
+import { paragraphs, plainLines, plainText, safeOutsideUrl } from './post-kinds';
 import { splitQafQuotes, type QafQuote } from './qaf-quote';
 import QafQuotation from './QafQuotation.astro';
 import PostLinkCard from './PostLinkCard.astro';
@@ -26,14 +26,20 @@ const v2 = post.v2 ?? null;
 const kind = post.kind ?? 'text';
 const lang = post.locale;
 const extra = [cmsOrigin];
+// `community` is the post as it is stored, `v2` is plain text already: each is turned into plain text once.
 const text = splitQafQuotes(c?.content ?? v2?.text ?? '').flatMap<string | QafQuote>(
-  (part) => typeof part === 'string' ? (c?.content ? plainLines(part) : [part]) : [part],
+  (part) => typeof part === 'string' ? (c?.content ? plainLines(part) : paragraphs(part)) : [part],
 );
+const stored = <T extends { question: string; options: { text?: string }[] }>(choices: T): T => ({
+  ...choices,
+  question: plainText(choices.question ?? ''),
+  options: choices.options.map((o) => ({ ...o, text: plainText(o.text ?? '') })),
+});
 const images = (c?.images ?? v2?.images ?? [])
   .map((i) => ({ url: normalizeImageUrl(i.url, extra), alt: ('caption' in i ? i.caption : 'alt' in i ? i.alt : null) ?? '', width: i.width ?? null, height: i.height ?? null }))
   .filter((i): i is { url: string; alt: string; width: number | null; height: number | null } => !!i.url);
-const poll = c?.poll ?? v2?.poll ?? null;
-const quiz = c?.quiz ?? v2?.quiz ?? null;
+const poll = c?.poll ? stored(c.poll) : v2?.poll ?? null;
+const quiz = c?.quiz ? stored(c.quiz) : v2?.quiz ?? null;
 const link = c?.link ?? (v2?.link ? { ...v2.link, siteName: v2.link.site_name ?? null } : null);
 const gifUrl = normalizeImageUrl(c?.gif?.url ?? v2?.gif?.url ?? null, extra);
 const videoId = c?.videoId ?? v2?.video_id ?? null;

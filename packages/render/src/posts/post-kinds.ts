@@ -3,7 +3,26 @@
  * text as text (never HTML) and opens outside links safely.
  */
 
-/** A text post's content (the videos platform keeps a little sanitised HTML) as plain paragraphs. */
+/** Text that is plain already, as paragraphs: what looks like a tag or an entity is what the person typed. */
+export function paragraphs(text: string): string[] {
+  return text
+    .split(/\n{2,}/)
+    .map((p) => p.replace(/[ \t]+/g, ' ').trim())
+    .filter(Boolean);
+}
+
+/** One line of a post as it is stored (a poll's question, an option), as plain text. */
+export function plainText(stored: string): string {
+  return stored
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&');
+}
+
+/** A post's content as it is stored (escaped, with a little sanitised HTML in older posts), as plain paragraphs. */
 export function plainLines(content: string): string[] {
   let text = '';
   let inTag = false;
@@ -12,17 +31,7 @@ export function plainLines(content: string): string[] {
     else if (ch === '>' && inTag) inTag = false;
     else if (!inTag) text += ch;
   }
-  const decoded = text
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&');
-  return decoded
-    .split(/\n{2,}/)
-    .map((p) => p.replace(/[ \t]+/g, ' ').trim())
-    .filter(Boolean);
+  return paragraphs(plainText(text));
 }
 
 /** An outside link's URL when it is http(s) without control chars, else null (javascript:, data: and the like are dropped). */
