@@ -121,3 +121,31 @@ describe.each(['en', 'ar'] as const)('Qaf quotations in a scholar post (%s)', (l
     expect(html).not.toContain('<strong>نص</strong>');
   });
 });
+
+/** Rendered HTML without the source positions Astro adds in development. */
+const clean = (html: string) => html.replace(/ data-astro-source-(?:file|loc)="[^"]*"/g, '');
+
+describe.each(['en', 'ar'] as const)('the text of a scholar post is shown as typed (%s)', (locale) => {
+  const typed = 'Is 2 < 3 & 4 > 1? &amp; <b>so</b>';
+  const shown = 'Is 2 &lt; 3 &amp; 4 &gt; 1? &amp;amp; &lt;b&gt;so&lt;/b&gt;';
+  const ctx = {
+    cfg: config({ APP_ENV: 'qa' }), site: fixtureSite(), locale, t: strings(locale),
+    data: { apiUrl: 'https://videos.example', cache: null, waitUntil: () => {} },
+    scheme: 'https', channelHref: `https://videos.example/${locale}/@scholar`,
+  };
+
+  // The public API sends plain text: turned back again, `&amp;` and `<b>` would be lost.
+  it.each(['text', 'image', 'poll', 'quiz', 'video', 'gif', 'link'] as const)('%s', async (kind) => {
+    const post = toSitePost({
+      id: 'p1', type: kind, content: `${typed}\n\nTwo.`,
+      ...(kind === 'poll' || kind === 'quiz' ? { [kind]: { question: typed, options: [{ id: 'a', text: typed }] } } : {}),
+      createdAt: '2026-11-15T10:00:00Z',
+    })!;
+    expect(sitePostRenderProps(post, ctx).preview).toEqual([typed, 'Two.']);
+    for (const full of [true, false]) {
+      const html = clean(await container.renderToString(PostCard, { props: { ctx, post, full } }));
+      expect(html).toContain(`<p dir="auto">${shown}</p>`);
+      if (kind === 'poll' || kind === 'quiz') expect(html).toContain(`<bdi>${shown}</bdi>`);
+    }
+  });
+});

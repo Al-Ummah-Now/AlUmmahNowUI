@@ -1,4 +1,4 @@
-import { plainLines } from '../../../../packages/render/src/posts/post-kinds';
+import { paragraphs as split } from '../../../../packages/render/src/posts/post-kinds';
 import { splitQafQuotes } from '../../../../packages/render/src/posts/qaf-quote';
 import type { PostPageLike, PostRef } from '../../../../packages/render/src/posts/types';
 import type { PageContext } from './context';
@@ -14,7 +14,7 @@ export function sitePostRenderProps(post: SitePost, ctx: PageContext) {
   const href = `/${locale}/posts/${post.id}/`;
   const videoHref = post.videoId ? `/${locale}/watch/${post.videoId}/` : null;
   const paragraphs = splitQafQuotes(post.text ?? '').flatMap((part) =>
-    typeof part === 'string' ? plainLines(part) : [part.text, part.label]);
+    typeof part === 'string' ? split(part) : [part.text, part.label]);
   const preview = paragraphs.slice(0, 2);
   const choices = post.options.length ? { question: post.question ?? '', options: post.options } : null;
   const link = post.link && { ...post.link, site_name: post.link.siteName };
@@ -22,7 +22,7 @@ export function sitePostRenderProps(post: SitePost, ctx: PageContext) {
     locale,
     kind: post.kind,
     ref,
-    community: { id: post.id, type: post.kind, content: post.text ?? undefined },
+    // No `community`: that is a post as it is stored, and the public API sends plain text.
     v2: {
       text: post.text,
       images: post.images,
