@@ -26,7 +26,7 @@ const logo = site.site.logoUrl || site.channel.avatarUrl;
     {logo && <img src={logo} alt="" width="96" height="96" class="hero-logo" />}
     <div>
       <h1 data-testid="site-name">{name}</h1>
-      {intro && <p class="hero-intro">{intro.split('\n')[0]}</p>}
+      {intro && <p class="hero-intro" dir="auto">{intro.split('\n')[0]}</p>}
     </div>
   </section>
   {homeBlocks.length > 0 && (

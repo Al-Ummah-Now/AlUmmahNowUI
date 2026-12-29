@@ -14,7 +14,7 @@ const { videos, siteChannelId, locale, testId } = Astro.props;
           {v.thumbnailUrl ? <img src={v.thumbnailUrl} alt="" loading="lazy" decoding="async" width="320" height="180" /> : <span class="thumb-empty" />}
           {v.durationSeconds && <span class="duration" dir="ltr">{formatDuration(v.durationSeconds, locale)}</span>}
         </span>
-        <span class="video-title">{localizedTitle(v, locale)}</span>
+        <span class="video-title" dir="auto">{localizedTitle(v, locale)}</span>
         {otherChannelName(v, siteChannelId, locale) && <span class="video-channel" dir="auto" data-testid="site-video-channel">{otherChannelName(v, siteChannelId, locale)}</span>}
       </a>
     </li>
