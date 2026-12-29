@@ -122,6 +122,8 @@ for (const theme of THEMES) for (const text of [100, 200]) for (const signedIn o
           }
           if (rows.lang) await expect(panel.locator('.aun-more-lang')).toHaveText(LABELS[l].lang);
           if (rows.signIn) await expect(panel.locator('.site-more-signin')).toHaveText(LABELS[l].signIn);
+          const fonts = await panel.locator('.aun-more:visible, .panel-nav a').evaluateAll((all) => new Set(all.map((e) => getComputedStyle(e).fontFamily)).size);
+          if (fonts !== 1) problems.push(`${where}: ${fonts} typefaces in the menu`);
           if (length === 'short') await page.screenshot({ path: `${picture}-menu.png` });
           await page.keyboard.press('Escape');
           await expect(panel).toBeHidden();
@@ -154,4 +156,21 @@ test('the menu\'s light/dark row does what the button does, and a site without l
   await page.screenshot({ path: `e2e-artifacts/header-name/${info.project.name}-no-links-menu.png` });
   await page.locator('#site-menu .aun-more-lang').click();
   await expect(page).toHaveURL(at(HOSTS.noLinks, '/ar/videos/'));
+});
+
+test('the QA badge stands on the logo, not on the name', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  for (const l of ['en', 'ar'] as const) {
+    await page.goto(at(HOSTS.both, `/${l}/videos/`));
+    // a local run has no badge: the shared one, where the header puts it
+    await page.locator('.site-header .aun-brand').evaluate((e) => e.insertAdjacentHTML('afterend', '<span class="aun-env" role="note">QA</span>'));
+    await page.setViewportSize({ width: 391, height: 780 });
+    const box = async (sel: string) => (await page.locator(`.site-header ${sel}`).boundingBox())!;
+    await expect(page.locator('.site-header .aun-brand-name')).toBeVisible();
+    const [badge, logo, name] = [await box('.aun-env'), await box('.aun-brand-mark'), await box('.aun-brand-name')];
+    expect(Math.abs(badge.x + badge.width / 2 - (logo.x + logo.width / 2)), l).toBeLessThan(4);
+    expect(l === 'en' ? badge.x + badge.width <= name.x : badge.x >= name.x + name.width, l).toBe(true);
+    await page.screenshot({ path: `e2e-artifacts/header-name/${info.project.name}-qa-${l}.png`, clip: { x: 0, y: 0, width: 391, height: 60 } });
+    await page.setViewportSize({ width: 390, height: 780 });
+  }
 });

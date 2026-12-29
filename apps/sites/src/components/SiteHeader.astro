@@ -137,7 +137,12 @@ const icon = (id: string) => `<img class="aun-app-icon" data-app="${id}" src="/a
   </div>
   {hasMenu && (
     <div id="site-menu" class="aun-header-panel" popover>
-      {cfg.signIn && <a class="site-more-signin" href={signInHref}>{HEADER_LABELS[locale].signIn}</a>}
+      {cfg.signIn && (
+        <a class="aun-more site-more-signin" href={signInHref}>
+          <svg class="aun-flip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 4h4v16h-4M10 8l4 4-4 4M14 12H3" /></svg>
+          <span>{HEADER_LABELS[locale].signIn}</span>
+        </a>
+      )}
       <Fragment set:html={moreRows} />
       {items.length > 0 && (
         <nav aria-label={t.mainNav} class="panel-nav">
