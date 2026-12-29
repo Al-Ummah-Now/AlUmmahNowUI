@@ -215,6 +215,8 @@ test('a11y: home and About in both languages have no axe violations', async ({ p
 });
 
 test('Light / Dark is the videos site\'s icon toggle: Moon in light, Sun in dark, named for the other mode, en and ar', async ({ page }) => {
+  // the button in the bar; on a phone its row in the menu does the same (e2e/header-name.spec.ts)
+  await page.setViewportSize({ width: 1366, height: 900 });
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto(at(HOSTS.both, '/en/'));
   const toggle = page.getByTestId('theme-toggle');
@@ -251,11 +253,13 @@ test('the header is the Al Ummah Now header contract: builders, order, sizes, ph
   const tools = await page.locator('.aun-header-tools > *').evaluateAll((els) => els.map((e) => e.id || e.className.split(' ')[0]));
   // language first, then light/dark, then the account (Sign in signed out)
   expect(tools).toEqual(['aun-lang', 'mode-toggle', 'aun-signin', 'account']);
-  await expect(page.locator('.aun-lang')).toHaveAccessibleName('Switch to Arabic: العربية');
   const phone = (page.viewportSize()?.width ?? 1366) < 640;
+  await expect(page.locator(phone ? '.aun-more-lang' : '.aun-lang')).toHaveText(phone ? 'Switch to Arabic: العربية' : /العربية$/);
+  if (!phone) await expect(page.locator('.aun-lang')).toHaveAccessibleName('Switch to Arabic: العربية');
   const h = async (sel: string) => (await page.locator(sel).first().boundingBox())!.height;
   expect(await h('.site-header')).toBe(phone ? 56 : 64);
-  for (const sel of ['.aun-lang', '.aun-mode', '.aun-signin']) expect(await h(sel), sel).toBe(40);
+  // on a phone light/dark and language are in the menu: the site's name comes first (e2e/header-name.spec.ts)
+  for (const sel of phone ? ['.aun-signin'] : ['.aun-lang', '.aun-mode', '.aun-signin']) expect(await h(sel), sel).toBe(40);
   expect((await page.locator('.aun-brand-mark').boundingBox())!.width).toBe(phone ? 32 : 36);
   // sticky
   await page.evaluate(() => (document.body.style.minHeight = '300vh'));
@@ -293,7 +297,7 @@ for (const l of ['en', 'ar'] as const) {
       const panel = page.locator('#site-menu');
       await expect(panel).toBeVisible();
       expect((await panel.boundingBox())!.y).toBe(bar);
-      await expect(panel.getByRole('link')).toHaveText(await page.locator('.site-nav a').allTextContents());
+      await expect(panel.locator('.panel-nav').getByRole('link')).toHaveText(await page.locator('.site-nav a').allTextContents());
       await expect(panel.locator('a[aria-current="page"]')).toHaveCount(1);
       await page.keyboard.press('Escape');
       await expect(panel).toBeHidden();
@@ -309,19 +313,15 @@ for (const l of ['en', 'ar'] as const) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `signed in ${w} no sideways scroll`).toBe(true);
     }
     await page.unroute(isMe);
-    // a long site name: still one line at every width, the wordmark is whole or gives way to the logo alone (never cut), and the tools stay whole
+    // a long site name: the bar keeps its height at every width, the name is whole or ends after a whole word, and the tools stay whole
     for (const [w, bar] of [[1440, 64], [1100, 64], [800, 64], [480, 56], [412, 56], [390, 56], [320, 56]] as const) {
       await page.setViewportSize({ width: w, height: 844 });
       await page.goto(at(HOSTS.custom, `/${l}/`));
-      await expect(page.locator('.aun-brand-name')).toHaveText(LONG_NAME[l]);
+      await expect(page.locator('.site-header .aun-brand')).toHaveAccessibleName(LONG_NAME[l]);
       expect((await page.locator('.site-header').boundingBox())!.height, `long name ${w}`).toBe(bar);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `long name ${w} no sideways scroll`).toBe(true);
-      const mode = (await page.locator('.aun-mode').boundingBox())!;
-      expect(mode.width, `long name ${w}`).toBe(w < 360 ? 36 : 40);
-      expect(mode.x >= 0 && mode.x + mode.width <= w, `long name ${w} tools inside`).toBe(true);
-      // never a cut name: when it doesn't fit whole the bar shows the logo alone (fitBrand), the name stays the link's name
-      await expect(page.locator('.site-header .aun-brand')).toHaveAccessibleName(LONG_NAME[l]);
-      await expect.poll(() => page.locator('.aun-brand-name').evaluate((e) => e.scrollWidth <= e.clientWidth + 1 || !e.checkVisibility() || e.getBoundingClientRect().width <= 1), `long name ${w} never cut`).toBe(true);
+      const tool = (await page.locator('.aun-signin').boundingBox())!;
+      expect(tool.x >= 0 && tool.x + tool.width <= w, `long name ${w} tools inside`).toBe(true);
     }
     // one typeface: every text in the bar uses the header's font
     const fonts = await page.locator('.site-header :is(.aun-brand-name, .site-nav a, .aun-lang, .aun-signin)').evaluateAll((els) => [...new Set(els.map((e) => getComputedStyle(e).fontFamily))]);
@@ -466,26 +466,6 @@ test('a site page renders its blocks with the shared page-builder renderer, en a
   expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   await page.screenshot({ path: `e2e-artifacts/${info.project.name}/site-page-blocks-ar-dark.png`, fullPage: true });
 });
-
-// Owner rule: no truncated words. On a phone with Sign in the site's name doesn't fit beside the
-// tools: the bar shows the logo alone rather than «الشي…»; where it fits it shows whole.
-for (const l of ['en', 'ar'] as const) {
-  test(`${l}: the site's name in the bar is whole or not shown, never cut`, async ({ page }) => {
-    const name = l === 'ar' ? 'الشيخ مصطفى البدري' : 'Sh. Mustafa Elbadry';
-    for (const w of [1366, 800, 412, 390, 360]) {
-      await page.setViewportSize({ width: w, height: 844 });
-      await page.goto(at(HOSTS.both, `/${l}/`));
-      await expect(page.locator('.site-header .aun-brand')).toHaveAccessibleName(name);
-      const state = () =>
-        page.locator('.site-header .aun-brand-name').evaluate((e) => {
-          const r = e.getBoundingClientRect();
-          return r.width <= 1 ? 'hidden' : e.scrollWidth <= e.clientWidth + 1 ? 'whole' : 'cut';
-        });
-      await expect.poll(state, `${l} ${w}`).not.toBe('cut');
-      if (w >= 800) expect(await state(), `${l} ${w} room for the name`).toBe('whole');
-    }
-  });
-}
 
 // Arabic numbers in ٠–٩, counts that agree with their nouns and an Arabic meta line joined with «،» (packages/render/src/count-nouns.ts:
 // AlUmmahNow's formatCountNoun rules): the post with 3 likes and 1 comment, and the footer year.

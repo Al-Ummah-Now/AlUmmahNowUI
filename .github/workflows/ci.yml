@@ -145,7 +145,7 @@ jobs:
         uses: ./.github/actions/playwright-install
         with:
           runner: npx
-          browsers: chromium
+          browsers: chromium webkit
       - name: E2E against local wrangler dev
         run: npx playwright test
       # Sign-in not configured (no valid SESSION_SECRET): no Sign in, /auth/login|callback 404
@@ -156,7 +156,7 @@ jobs:
 
       - name: Keep secrets out of the uploaded E2E output
         if: always()
-        run: python3 ../../scripts/scan-artifacts-for-secrets.py --remove test-results playwright-report
+        run: python3 ../../scripts/scan-artifacts-for-secrets.py --remove test-results e2e-artifacts playwright-report
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -164,6 +164,7 @@ jobs:
           name: sites-local
           path: |
             apps/sites/test-results/
+            apps/sites/e2e-artifacts/header-name/
             apps/sites/playwright-report/
           if-no-files-found: ignore
           retention-days: 14

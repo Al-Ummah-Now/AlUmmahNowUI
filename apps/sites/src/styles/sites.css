@@ -147,15 +147,58 @@ img {
 /* Header: the shared bar (.aun-header, aun-nav.generated.css), dark in every theme, full width, one
    typeface. Only the site's own links (in the bar, and in the menu panel below 1024px) and the account
    states are styled here. */
-/* the name doesn't fit whole (packages/render/src/brand-fit.ts): the logo alone, the name stays the
-   link's accessible name, as the shared header's own rule below 400px */
-.aun-brand-mark-only .aun-brand-text {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+/* The site's own name comes first (src/scripts/header-fit.ts): shown at every width, also below 400px, where the shared
+   header leaves the logo alone. Without script it takes two lines rather than being cut */
+.site-header .aun-header-row .aun-brand {
+  flex: 0 1 auto;
+}
+.site-header .aun-brand .aun-brand-text {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+}
+html:not([data-js]) .site-header .aun-brand-name,
+.site-header[data-name-lines='2'] .aun-brand-name {
+  line-height: 1.25;
+  text-wrap: balance;
+  white-space: normal;
+}
+.site-header[data-name-lines='2'] .aun-brand {
+  padding-block: 0;
+}
+/* light/dark and language in the menu: their rows show exactly while they are out of the bar */
+.site-header[data-fold] .aun-header-tools > :is(.aun-lang, .aun-mode),
+.site-header[data-fold='signin'] .aun-signin {
+  display: none !important;
+}
+.site-header[data-fold] .aun-header-panel :is(.aun-more-mode, .aun-more-lang) {
+  display: flex !important;
+}
+.site-header[data-fold] .aun-more-menu {
+  display: inline-flex !important;
+}
+.site-header .site-more-signin,
+html:not([data-js]) .site-header .aun-more-mode {
+  display: none !important;
+}
+html:not([data-signed-in]) .site-header[data-fold='signin'] .site-more-signin {
+  display: flex !important;
+}
+/* the QA / stage badge stands on the logo below 480px: kept there, not on the end of the name */
+@media (max-width: 29.99rem) {
+  .site-header .aun-header-row {
+    position: relative;
+  }
+  .site-header .aun-header-row .aun-env {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-start: calc(var(--aun-header-pad) + 2.5rem + var(--aun-header-gap));
+    margin-inline-start: 0;
+  }
+  .site-header:not([data-fold]) .aun-header-row:has(> .aun-more-menu) .aun-env {
+    inset-inline-start: var(--aun-header-pad);
+  }
 }
 /* a site with no logo and no channel avatar: the name's first letter in the round slot */
 .aun-brand-letter {
@@ -228,8 +271,8 @@ html:not([data-js]) .site-header .aun-mode {
 .site-header .aun-mode svg {
   grid-area: 1 / 1;
 }
-.aun-mode:not([data-current='dark']) .mode-sun,
-.aun-mode[data-current='dark'] .mode-moon {
+.site-header :is(.aun-mode, .aun-more-mode):not([data-current='dark']) .mode-sun,
+.site-header :is(.aun-mode, .aun-more-mode)[data-current='dark'] .mode-moon {
   display: none;
 }
 /* signed out: Sign in; signed in (the aun_site_si hint, then /auth/me): the account button */

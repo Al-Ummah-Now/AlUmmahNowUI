@@ -18,6 +18,7 @@ export const HOSTS = {
   lightOnly: 'light-only.sites.localhost',
   /** Its owner turned on the videos that credit the channel; the scholar's own domain */
   joined: 'joined-example.localhost',
+  noLinks: 'no-links.sites.localhost',
 };
 
 /**
@@ -75,6 +76,15 @@ function site(host: string, over: Record<string, unknown>) {
 
 export const LONG_NAME = { en: 'Sheikh Mustafa Elbadry Institute for Islamic Studies and Quran Sciences', ar: 'معهد الشيخ مصطفى البدري للدراسات الإسلامية وعلوم القرآن الكريم' };
 
+/** The header with every built-in theme and three lengths of name (e2e/header-name.spec.ts) */
+export const THEMES = ['fawanees', 'lantern', 'nahas', 'zujaj'] as const;
+export const HEADER_NAMES = {
+  short: { en: 'Sh. Mustafa Elbadry', ar: 'الشيخ مصطفى البدري' },
+  middle: { en: 'Sheikh Abdurrahman Almansouri', ar: 'الشيخ الدكتور عبد الرحمن المنصوري' },
+  long: LONG_NAME,
+};
+export const headerHost = (theme: string, name: string) => `header-${theme}-${name}.sites.localhost`;
+
 type StubEntry = { site?: { status?: string; primaryHost?: string } } & Record<string, unknown>;
 
 export function stubSites(): Record<string, StubEntry | undefined> {
@@ -92,6 +102,9 @@ export function stubSites(): Record<string, StubEntry | undefined> {
     // Dark only, with a long name and handle
     [HOSTS.darkOnly]: { ...site(HOSTS.darkOnly, { themeRef: 'lantern@1.0.0', name: LONG_NAME }), channel: { ...channel, handle: 'sheikh-mustafa-elbadry-institute-quran' }, channelDesign: DESIGN_NAHAS },
     [HOSTS.joined]: site(HOSTS.joined, { primaryKind: 'custom', showCollaborations: true }),
+    // no links of its own: the menu button is there only while light/dark and language are out of the bar
+    [HOSTS.noLinks]: site(HOSTS.noLinks, { navigation: [] }),
+    ...Object.fromEntries(THEMES.flatMap((theme) => Object.entries(HEADER_NAMES).map(([key, name]) => [headerHost(theme, key), site(headerHost(theme, key), { themeRef: `${theme}@1.0.0`, name })]))),
     [HOSTS.lightOnly]: { ...site(HOSTS.lightOnly, {}), channelDesign: DESIGN_ZUJAJ },
   };
 }

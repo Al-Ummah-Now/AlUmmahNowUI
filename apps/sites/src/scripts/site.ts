@@ -5,10 +5,10 @@
  * button (avatar, name, caret) opens the account menu, a disclosure like www's (AlUmmahNow
  * docs/design/NAV.md "Account menu"): who, the Al Ummah Now apps, Sign out.
  */
-import { fitBrand } from '../../../../packages/render/src/brand-fit';
 import { fitToViewport } from '../../../../packages/render/src/menu-fit';
 import { fitName } from '../../../../packages/render/src/name-fit';
 import { displayLabel, type MeProfileView } from '../../../../packages/render/src/profile-name';
+import { fitHeader } from './header-fit';
 
 const root = document.documentElement;
 
@@ -26,9 +26,15 @@ function syncToggle(): void {
   btn.setAttribute('aria-label', label);
   btn.setAttribute('title', label);
   btn.dataset.current = mode;
+  // its row in the menu, shown while the button is out of the bar
+  const row = document.querySelector<HTMLElement>('.site-header [data-aun-mode]');
+  if (!row) return;
+  row.dataset.current = mode;
+  const words = row.querySelector('span');
+  if (words) words.textContent = label;
 }
 
-document.querySelector('[data-mode-toggle]')?.addEventListener('click', () => {
+for (const control of document.querySelectorAll('.site-header :is([data-mode-toggle], [data-aun-mode])')) control.addEventListener('click', () => {
   const next = currentMode() === 'dark' ? 'light' : 'dark';
   root.setAttribute('data-mode', next);
   try {
@@ -40,8 +46,8 @@ document.querySelector('[data-mode-toggle]')?.addEventListener('click', () => {
 });
 syncToggle();
 
-// the site's name whole or not at all (logo alone), never cut
-fitBrand();
+// the site's name comes first: the controls make room for it
+fitHeader();
 
 /** Name and email of this browser's session, on the button and in the menu's "who" row. */
 function fillAccount(name: string, email: string | null): void {
