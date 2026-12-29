@@ -7,7 +7,7 @@
  */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
-import { STUB_PORT, stubSites, VIDEOS, SHORTS, POSTS, QAF_POSTS, CHANNEL_ID, HOSTS, SITE_PAGE } from './stub-data.ts';
+import { STUB_PORT, stubSites, CREDITED_VIDEO, VIDEOS, SHORTS, POSTS, QAF_POSTS, CHANNEL_ID, HOSTS, SITE_PAGE } from './stub-data.ts';
 
 const ORIGIN = `http://localhost:${STUB_PORT}`;
 const { privateKey, publicKey } = await generateKeyPair('ES256');
@@ -59,12 +59,12 @@ createServer(async (req, res) => {
       return send(res, 200, entry, { 'Cache-Control': 'no-store' });
     }
     m = /^\/api\/channels\/([^/]+)\/videos$/.exec(p);
-    if (m) return send(res, 200, { data: m[1] === CHANNEL_ID ? VIDEOS : [], cursor: '' });
+    if (m) return send(res, 200, { data: m[1] !== CHANNEL_ID ? [] : url.searchParams.get('collaborations') === 'false' ? VIDEOS : [CREDITED_VIDEO, ...VIDEOS], cursor: '' });
     m = /^\/api\/channels\/([^/]+)\/shorts$/.exec(p);
     if (m) return send(res, 200, { data: m[1] === CHANNEL_ID ? SHORTS : [], cursor: '' });
     m = /^\/api\/videos\/([^/]+)$/.exec(p);
     if (m) {
-      const v = VIDEOS.find((x) => x.id === m?.[1]);
+      const v = [CREDITED_VIDEO, ...VIDEOS].find((x) => x.id === m?.[1]);
       return v ? send(res, 200, v) : send(res, 404, { error: 'not_found' });
     }
     m = /^\/api\/community\/channels\/([^/]+)\/posts(?:\/([^/]+))?$/.exec(p);

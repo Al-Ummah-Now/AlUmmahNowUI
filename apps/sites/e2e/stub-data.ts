@@ -16,6 +16,8 @@ export const HOSTS = {
   designed: 'designed.sites.localhost',
   darkOnly: 'dark-only.sites.localhost',
   lightOnly: 'light-only.sites.localhost',
+  /** Its owner turned on the videos that credit the channel; the scholar's own domain */
+  joined: 'joined-example.localhost',
 };
 
 /**
@@ -89,6 +91,7 @@ export function stubSites(): Record<string, StubEntry | undefined> {
     [HOSTS.designed]: { ...site(HOSTS.designed, {}), channelDesign: DESIGN_FAWANEES },
     // Dark only, with a long name and handle
     [HOSTS.darkOnly]: { ...site(HOSTS.darkOnly, { themeRef: 'lantern@1.0.0', name: LONG_NAME }), channel: { ...channel, handle: 'sheikh-mustafa-elbadry-institute-quran' }, channelDesign: DESIGN_NAHAS },
+    [HOSTS.joined]: site(HOSTS.joined, { primaryKind: 'custom', showCollaborations: true }),
     [HOSTS.lightOnly]: { ...site(HOSTS.lightOnly, {}), channelDesign: DESIGN_ZUJAJ },
   };
 }
@@ -97,6 +100,9 @@ export const VIDEOS = [
   { id: 'vid-e2e-1', title: 'First video', titleLocalized: { ar: 'المرئي الأول' }, description: 'About the first video.', channelId: CHANNEL_ID, isPublic: true, duration: 125, dateCreated: '2026-11-01T10:00:00Z' },
   { id: 'vid-e2e-2', title: 'Second video', channelId: CHANNEL_ID, isPublic: true, duration: 3600, dateCreated: '2026-11-02T10:00:00Z' },
 ];
+
+/** Another channel's video that credits this one: the API leaves it out with `collaborations=false` */
+export const CREDITED_VIDEO = { id: 'vid-e2e-joined', title: 'An evening together', titleLocalized: { ar: 'أمسية معًا' }, description: 'Two channels in one video.', channelId: 'ch_other_e2e', channelName: 'Quran Study Circle', channelNameLocalized: { ar: 'حلقة تدارس القرآن' }, collaborators: [{ id: CHANNEL_ID, name: 'Mustafa Elbadry', isVerified: false }], isPublic: true, duration: 900, dateCreated: '2026-11-04T10:00:00Z' };
 
 export const SHORTS = [
   { id: 'short-e2e-1', title: 'A Short', channelId: CHANNEL_ID, isPublic: true, format: 'short', duration: 40, dateCreated: '2026-11-03T10:00:00Z' },

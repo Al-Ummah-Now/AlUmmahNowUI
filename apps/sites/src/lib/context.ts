@@ -41,6 +41,7 @@ export function pageContextFor(Astro: AstroGlobal, locale: unknown): PageContext
     data: {
       apiUrl: cfg.videosApiUrl,
       cache,
+      collaborations: site.site.showCollaborations === true,
       waitUntil: waitUntilFor(Astro.locals),
       log: (message, d) => console.warn(JSON.stringify({ msg: message, ...d })),
     },

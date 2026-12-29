@@ -11,7 +11,7 @@ import AxeBuilder from '@axe-core/playwright';
 const LABEL_IN_NAME = { rules: { 'label-content-name-mismatch': { enabled: true } } };
 import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
-import { HOSTS, LOGO_URL, LONG_NAME, SITES_PORT } from './stub-data.ts';
+import { CREDITED_VIDEO, HOSTS, LOGO_URL, LONG_NAME, SITES_PORT } from './stub-data.ts';
 import { langButtonHtml, menuButtonHtml, signInHtml } from '../../../packages/render/src/nav/header.js';
 import { siteBrandHtml } from '../../../packages/render/src/site-brand.ts';
 import { stubImage } from '../../www/e2e/stub-blocks.ts';
@@ -574,4 +574,28 @@ test('shared post cards and details keep the localized poll and quiz handoff', a
       }
     }
   }
+});
+
+test('videos that credit the channel show only on a site whose owner turned them on, under their own channel', async ({ page }) => {
+  await page.goto(at(HOSTS.both, '/en/videos/'));
+  await expect(page.getByTestId('site-video-card')).toHaveCount(2);
+  await expect(page.getByTestId('site-video-channel')).toHaveCount(0);
+  expect((await page.goto(at(HOSTS.both, `/en/watch/${CREDITED_VIDEO.id}/`)))?.status()).toBe(404);
+
+  for (const [locale, title, channel] of [['en', 'An evening together', 'Quran Study Circle'], ['ar', 'أمسية معًا', 'حلقة تدارس القرآن']] as const) {
+    await page.goto(at(HOSTS.joined, `/${locale}/videos/`));
+    const card = page.getByTestId('site-video-card').first();
+    await expect(page.getByTestId('site-video-card')).toHaveCount(3);
+    await expect(card).toContainText(title);
+    await expect(page.getByTestId('site-video-channel')).toHaveText([channel]);
+    await card.getByRole('link').click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+    await expect(page.getByTestId('site-video-channel')).toHaveText(channel);
+    // The scholar's own domain is canonical for the channel's own videos, never for another channel's
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', new RegExp(`/${locale}/video/${CREDITED_VIDEO.id}$`));
+    await expect(page.locator('link[hreflang]')).toHaveCount(0);
+  }
+  const sitemap = await (await page.request.get(at(HOSTS.joined, '/sitemap.xml'))).text();
+  expect(sitemap).toContain('/watch/vid-e2e-1/');
+  expect(sitemap).not.toContain(CREDITED_VIDEO.id);
 });

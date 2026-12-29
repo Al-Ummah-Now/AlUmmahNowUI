@@ -39,7 +39,7 @@ const logo = site.site.logoUrl || site.channel.avatarUrl;
       <h2 id="latest-videos">{t.latestVideos}</h2>
       <a href={`/${locale}/videos/`}>{t.allVideos}</a>
     </div>
-    {videos.items.length ? <VideoGrid videos={videos.items} locale={locale} testId="site-home-videos" /> : <p class="empty">{t.noVideos}</p>}
+    {videos.items.length ? <VideoGrid siteChannelId={site.channel.id} videos={videos.items} locale={locale} testId="site-home-videos" /> : <p class="empty">{t.noVideos}</p>}
   </section>
   <section class="wrap section narrow" aria-labelledby="latest-posts">
     <div class="section-head">
