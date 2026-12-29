@@ -205,11 +205,11 @@ html:not([data-signed-in]) .site-header[data-fold='signin'] .site-more-signin {
   .site-header .aun-header-row .aun-env {
     position: absolute;
     inset-block-end: 0;
-    inset-inline-start: calc(var(--aun-header-pad) + 2.5rem + var(--aun-header-gap));
+    inset-inline-start: calc(2.5rem + var(--aun-header-gap));
     margin-inline-start: 0;
   }
   .site-header:not([data-fold]) .aun-header-row:has(> .aun-more-menu) .aun-env {
-    inset-inline-start: var(--aun-header-pad);
+    inset-inline-start: 0;
   }
 }
 /* a site with no logo and no channel avatar: the name's first letter in the round slot */
