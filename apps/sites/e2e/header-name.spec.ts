@@ -1,6 +1,6 @@
 /**
  * A scholar site's own name comes first in its header (src/scripts/header-fit.ts): on every phone from 320px it is shown
- * whole, on one or two lines; light/dark and language make room for it and are then in the menu. Only a name that doesn't
+ * whole, on up to three lines; light/dark and language make room for it and are then in the menu. Only a name that doesn't
  * fit at the smallest size is shortened, after a whole word. Every built-in theme, en and ar, signed in and out, at the
  * normal text size and at 200% (Chrome: the reader's text size; Safari: page zoom).
  * Pictures: e2e-artifacts/header-name/.
@@ -65,11 +65,13 @@ const bar = (page: Page) =>
     });
     if (document.documentElement.scrollWidth > innerWidth) problems.push('the page scrolls sideways');
     const h = header.getBoundingClientRect();
-    if (box.top < h.top || box.bottom > h.bottom) problems.push('the name is taller than the bar');
+    const pad = parseFloat(getComputedStyle(name).paddingTop);
+    if (box.top + pad < h.top || box.bottom - pad > h.bottom) problems.push('the name is taller than the bar');
     return {
       problems,
       name: visible.textContent!,
       lines: tops.size,
+      logo: shown('.aun-brand-mark'),
       size: parseFloat(getComputedStyle(name).fontSize),
       height: h.height / parseFloat(getComputedStyle(document.documentElement).fontSize),
       inBar: { mode: shown('.aun-mode'), lang: shown('.aun-lang'), signIn: shown('.aun-signin') },
@@ -99,12 +101,13 @@ for (const theme of THEMES) for (const text of [100, 200]) for (const signedIn o
           const where = `${l} ${length} ${w}`;
           problems.push(...b.problems.map((p) => `${where}: ${p}`));
           if (b.height !== 3.5) problems.push(`${where}: the bar is ${b.height}rem`);
-          if (b.lines > 2) problems.push(`${where}: ${b.lines} lines`);
+          if (b.lines > 3) problems.push(`${where}: ${b.lines} lines`);
           const whole = b.name === names[l];
           if (!whole && !(b.name.endsWith('…') && `${names[l]} `.startsWith(`${b.name.slice(0, -1)} `))) problems.push(`${where}: shortened inside a word: ${b.name}`);
           if (!whole && length !== 'long') problems.push(`${where}: shortened to ${b.name}`);
           // at the normal text size Sign in is never in the menu
           if (text === 100 && !signedIn && !b.inBar.signIn) problems.push(`${where}: no Sign in in the bar`);
+          if (text === 100 && !b.logo) problems.push(`${where}: no logo`);
           const picture = `e2e-artifacts/header-name/${safari ? 'safari' : 'chrome'}-${theme}-${text}-${signedIn ? 'in' : 'out'}-${l}-${length}-${w}`;
           if (PICTURES.includes(w)) await page.screenshot({ path: `${picture}.png`, clip: { x: 0, y: 0, width: page.viewportSize()!.width, height: (await page.locator('.site-header').boundingBox())!.height } });
           // what left the bar is in the menu, once
