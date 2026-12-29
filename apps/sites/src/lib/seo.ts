@@ -23,9 +23,9 @@ export function canonicalUrl(site: PublicSite, locale: Locale, pathAfterLocale: 
   return `${siteOrigin(site, scheme)}/${locale}/${pathAfterLocale.replace(/^\/+/, '')}`;
 }
 
-/** The canonical of a watch page (SS7). */
-export function watchCanonical(site: PublicSite, locale: Locale, videoId: string, videosWebUrl: string, scheme = 'https'): string {
-  return site.site.primaryKind === 'custom' ? canonicalUrl(site, locale, `watch/${videoId}/`, scheme) : watchUrl(videosWebUrl, { kind: 'video', id: videoId, lang: locale });
+/** The canonical of a watch page (SS7). `own` false: another channel's video, whose page is on the videos site. */
+export function watchCanonical(site: PublicSite, locale: Locale, videoId: string, videosWebUrl: string, scheme = 'https', own = true): string {
+  return own && site.site.primaryKind === 'custom' ? canonicalUrl(site, locale, `watch/${videoId}/`, scheme) : watchUrl(videosWebUrl, { kind: 'video', id: videoId, lang: locale });
 }
 
 /** Watch pages are in this host's sitemap only when they are canonical here (own domain). */

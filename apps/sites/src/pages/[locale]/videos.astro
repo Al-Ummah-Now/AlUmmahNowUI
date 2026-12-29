@@ -14,7 +14,7 @@ const page = await channelVideos(ctx.data, site.channel.id, { cursor, limit: 24 
 <SiteLayout ctx={ctx} title={t.nav.videos} alternates={alternates(site, 'videos/')} canonical={canonicalUrl(site, locale, 'videos/', ctx.scheme)} active="videos" noindex={!!cursor}>
   <section class="wrap section">
     <h1>{t.nav.videos}</h1>
-    {page.items.length ? <VideoGrid videos={page.items} locale={locale} testId="site-videos" /> : <p class="empty">{t.noVideos}</p>}
+    {page.items.length ? <VideoGrid siteChannelId={site.channel.id} videos={page.items} locale={locale} testId="site-videos" /> : <p class="empty">{t.noVideos}</p>}
     {page.cursor && <p class="pager"><a href={`/${locale}/videos/?cursor=${encodeURIComponent(page.cursor)}`} rel="next">{t.more}</a></p>}
   </section>
 </SiteLayout>

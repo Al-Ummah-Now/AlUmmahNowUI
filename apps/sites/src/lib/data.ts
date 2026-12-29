@@ -1,9 +1,11 @@
 /**
  * The site's content from the videos API, read anonymously (public items only), each read cached
  * 60 s in the Cache API. Failures are an empty list (and logged), never an error page.
+ * Videos of other channels that credit this one (collaborations) are left out, unless the site's owner turned
+ * them on (`DataDeps.collaborations`).
  *   - videos: GET /api/channels/:id/videos?sort=latest&limit=&cursor= (long-form only)
  *   - Shorts: GET /api/channels/:id/shorts?sort=latest&limit=&cursor=
- *   - one video: GET /api/videos/:id (only when it belongs to this site's channel)
+ *   - one video: GET /api/videos/:id (only when it belongs to this site's channel, or credits it and the site shows those)
  *   - posts: GET /api/community/channels/:id/posts?page=&limit= (the channel's community posts, SS4/SS6)
  *   - one post: GET /api/community/channels/:id/posts/:postId
  */
@@ -23,6 +25,8 @@ export interface DataDeps {
   apiUrl: string;
   cache: Cache | null;
   waitUntil: (p: Promise<unknown>) => void;
+  /** The site shows videos its channel is credited on (site.showCollaborations). Never for the sitemap. */
+  collaborations?: boolean;
   fetchImpl?: typeof fetch;
   log?: (message: string, data?: Record<string, unknown>) => void;
 }
@@ -37,6 +41,10 @@ export interface SiteVideo {
   durationSeconds: number | null;
   publishedAt: string | null;
   channelId: string | null;
+  /** The channel it belongs to, and the channels credited on it. */
+  channelName: string | null;
+  channelNames: Partial<Record<Locale, string>>;
+  creditedIds: string[];
   isShort: boolean;
   views: number | null;
 }
@@ -89,6 +97,9 @@ export function toSiteVideo(body: unknown): SiteVideo | null {
     durationSeconds: num(b.duration),
     publishedAt: str(b.publishedAt) ?? str(b.dateCreated),
     channelId: str(b.channelId),
+    channelName: str(b.channelName),
+    channelNames: localized(b.channelNameLocalized),
+    creditedIds: (Array.isArray(b.collaborators) ? b.collaborators : []).map((c) => str((c as { id?: unknown } | null)?.id)).filter((id): id is string => id !== null),
     isShort: b.format === 'short' || b.isShort === true,
     views: num(b.views),
   };
@@ -194,14 +205,17 @@ async function cachedJson(deps: DataDeps, url: string): Promise<unknown | null> 
 /** Most items per videos or Shorts page (api-videos' channel index reads at most 100 at a time). */
 export const MAX_VIDEOS_PAGE = 100;
 
+/** This channel's own video, or one that credits it on a site that shows those. */
+const ofSite = (deps: DataDeps, channelId: string, video: SiteVideo): boolean => video.channelId === channelId || (deps.collaborations === true && video.creditedIds.includes(channelId));
+
 async function channelList(deps: DataDeps, list: 'videos' | 'shorts', channelId: string, opts: { cursor?: string | null; limit?: number }): Promise<{ items: SiteVideo[]; cursor: string }> {
   if (!VIDEO_ID.test(channelId)) return { items: [], cursor: '' };
   const cursor = opts.cursor && CURSOR.test(opts.cursor) ? opts.cursor : '';
-  const params = new URLSearchParams({ sort: 'latest', limit: String(Math.min(Math.max(opts.limit ?? 12, 1), MAX_VIDEOS_PAGE)), ...(cursor ? { cursor } : {}) });
+  const params = new URLSearchParams({ sort: 'latest', limit: String(Math.min(Math.max(opts.limit ?? 12, 1), MAX_VIDEOS_PAGE)), ...(cursor ? { cursor } : {}), ...(deps.collaborations ? {} : { collaborations: 'false' }) });
   const body = (await cachedJson(deps, `${deps.apiUrl}/api/channels/${channelId}/${list}?${params}`)) as { data?: unknown; cursor?: unknown } | null;
   const rows = Array.isArray(body?.data) ? body.data : [];
   return {
-    items: rows.map(toSiteVideo).filter((v): v is SiteVideo => v !== null),
+    items: rows.map(toSiteVideo).filter((v): v is SiteVideo => v !== null && (v.channelId === null || ofSite(deps, channelId, v))),
     cursor: typeof body?.cursor === 'string' && CURSOR.test(body.cursor) ? body.cursor : '',
   };
 }
@@ -216,11 +230,11 @@ export function channelShorts(deps: DataDeps, channelId: string, opts: { cursor?
   return channelList(deps, 'shorts', channelId, opts);
 }
 
-/** A video of THIS site's channel, else null (another channel's video never renders on the site). */
+/** A video this site may show (ofSite), else null: any other channel's video never renders here. */
 export async function siteVideo(deps: DataDeps, channelId: string, videoId: string): Promise<SiteVideo | null> {
   if (!VIDEO_ID.test(videoId)) return null;
   const video = toSiteVideo(await cachedJson(deps, `${deps.apiUrl}/api/videos/${videoId}`));
-  return video && video.channelId === channelId ? video : null;
+  return video && ofSite(deps, channelId, video) ? video : null;
 }
 
 /** Most posts per page api-videos answers. */
@@ -253,6 +267,11 @@ export async function sitePost(deps: DataDeps, channelId: string, postId: string
 
 export function localizedTitle(v: SiteVideo, locale: Locale): string {
   return v.titles[locale] ?? v.title;
+}
+
+/** The name of the channel a credited video belongs to; null for the site's own. */
+export function otherChannelName(v: SiteVideo, siteChannelId: string, locale: Locale): string | null {
+  return v.channelId === siteChannelId ? null : v.channelNames[locale] ?? v.channelName;
 }
 
 /** 3725 → "1:02:05" / «١:٠٢:٠٥» (packages/render/src/format.ts). */
@@ -298,5 +317,5 @@ export async function playlistVideos(deps: DataDeps, channelId: string, playlist
   if (!VIDEO_ID.test(playlistId)) return [];
   const body = (await cachedJson(deps, `${deps.apiUrl}/api/playlists/${playlistId}/queue?limit=${Math.min(Math.max(limit, 1), 24)}`)) as { result?: { playlist?: { channelId?: unknown }; items?: unknown[] } } | null;
   if (body?.result?.playlist?.channelId !== channelId) return [];
-  return (body.result.items ?? []).map(toSiteVideo).filter((v): v is SiteVideo => v !== null && v.channelId === channelId).slice(0, limit);
+  return (body.result.items ?? []).map(toSiteVideo).filter((v): v is SiteVideo => v !== null && ofSite(deps, channelId, v)).slice(0, limit);
 }

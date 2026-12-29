@@ -9,7 +9,7 @@ import { renderTheme, themeIdOf } from '../src/lib/theme';
 import { MODE_SCRIPT, MODE_SCRIPT_HASH } from '../src/lib/theme-mode';
 import { cookie, clearCookie, hintCookie, needsRecheck, safeReturnPath, SESSION_COOKIE } from '../src/lib/auth';
 import { callback, login, me } from '../src/lib/auth-routes';
-import { toSitePost, toSiteVideo } from '../src/lib/data';
+import { channelShorts, channelVideos, otherChannelName, playlistVideos, siteVideo, toSitePost, toSiteVideo, type DataDeps } from '../src/lib/data';
 import { seal } from '../../../packages/render/src/session';
 import { displayLabel } from '../../../packages/render/src/profile-name';
 import { fixtureSite } from './fixtures';
@@ -347,5 +347,49 @@ describe('sign-in (SS11): top-level redirect, host-only session, 5-minute re-che
     let called = false;
     await me(ctx('https://mustafa-elbadry.qa.alummahnow.org/auth/me', { headers: { Cookie: `__Host-aun_site=${fresh}` } }), (async (u: string) => ((called ||= u.endsWith('/token')), Response.json({}))) as typeof fetch);
     expect(called).toBe(false);
+  });
+});
+
+describe("videos of other channels that credit the site's channel", () => {
+  const own = { id: 'own-1', title: 'Own', channelId: 'ch_scholar', channelName: 'Scholar' };
+  const credited = { id: 'shared-1', title: 'Shared', channelId: 'ch_other', channelName: 'Other', channelNameLocalized: { ar: 'قناة أخرى' }, collaborators: [{ id: 'ch_scholar', name: 'Scholar' }] };
+  const foreign = { id: 'foreign-1', title: 'Foreign', channelId: 'ch_other', collaborators: [{ id: 'ch_third' }] };
+  const deps = (collaborations?: boolean) => {
+    const urls: string[] = [];
+    const fetchImpl = (async (url: string) => {
+      urls.push(url);
+      const one = /\/api\/videos\/([^/?]+)$/.exec(url)?.[1];
+      if (one) return Response.json([own, credited, foreign].find((v) => v.id === one));
+      const items = [own, credited, foreign];
+      return Response.json(url.includes('/queue') ? { result: { playlist: { channelId: 'ch_scholar' }, items } } : { data: items, cursor: '' });
+    }) as unknown as typeof fetch;
+    return { urls, data: { apiUrl: 'https://api.example', cache: null, waitUntil: () => undefined, fetchImpl, ...(collaborations === undefined ? {} : { collaborations }) } satisfies DataDeps };
+  };
+  const ids = (videos: { id: string }[]) => videos.map((v) => v.id);
+
+  it.each([[undefined], [false]])('stay off a site that did not turn them on (%s): lists, a watch page, a playlist', async (setting) => {
+    const { urls, data } = deps(setting);
+    expect(ids((await channelVideos(data, 'ch_scholar')).items)).toEqual(['own-1']);
+    expect(ids((await channelShorts(data, 'ch_scholar')).items)).toEqual(['own-1']);
+    expect(urls.every((url) => new URL(url).searchParams.get('collaborations') === 'false')).toBe(true);
+    expect(await siteVideo(data, 'ch_scholar', 'shared-1')).toBeNull();
+    expect(ids(await playlistVideos(data, 'ch_scholar', 'pl_1234', 6))).toEqual(['own-1']);
+  });
+
+  it('show on a site that did, under their own channel; a video that does not credit it never does', async () => {
+    const { urls, data } = deps(true);
+    const { items } = await channelVideos(data, 'ch_scholar');
+    expect(ids(items)).toEqual(['own-1', 'shared-1']);
+    expect(new URL(urls[0] as string).searchParams.has('collaborations')).toBe(false);
+    expect(items.map((v) => otherChannelName(v, 'ch_scholar', 'ar'))).toEqual([null, 'قناة أخرى']);
+    expect(items.map((v) => otherChannelName(v, 'ch_scholar', 'en'))).toEqual([null, 'Other']);
+    expect((await siteVideo(data, 'ch_scholar', 'shared-1'))?.id).toBe('shared-1');
+    expect(await siteVideo(data, 'ch_scholar', 'foreign-1')).toBeNull();
+    expect(ids(await playlistVideos(data, 'ch_scholar', 'pl_1234', 6))).toEqual(['own-1', 'shared-1']);
+  });
+
+  it("have their address on the videos site, also when the site has the scholar's own domain", () => {
+    const site = fixtureSite({ primaryKind: 'custom', primaryHost: 'example.com' });
+    expect(watchCanonical(site, 'en', 'shared-1', 'https://videos.alummahnow.net', 'https', false)).toBe('https://videos.alummahnow.net/en/video/shared-1');
   });
 });

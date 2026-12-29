@@ -324,6 +324,11 @@ html[data-signed-in] .site-header .aun-signin {
 .video-title {
   font-weight: 600;
 }
+.video-channel {
+  color: var(--text-soft);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
 .post-card {
   padding-block: 1.25rem;
   border-block-end: 1px solid var(--line);

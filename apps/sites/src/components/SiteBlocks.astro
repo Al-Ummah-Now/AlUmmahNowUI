@@ -109,7 +109,7 @@ const parts = splitSlots(html);
       case 'posts':
         return <div class="block-posts">{s.posts.map((p) => <PostCard ctx={ctx} post={p} />)}</div>;
       case 'videos':
-        return <VideoGrid videos={s.videos} locale={locale} />;
+        return <VideoGrid siteChannelId={channelId} videos={s.videos} locale={locale} />;
     }
   })}
 </div>

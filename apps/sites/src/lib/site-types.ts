@@ -84,6 +84,8 @@ export interface PublicSite {
     home?: { pageId: string | null };
     seo?: SiteSeo;
     redirects?: SiteRedirect[];
+    /** Videos of other channels that credit this one show here too. Absent before AlUmmahNow's collaborations. */
+    showCollaborations?: boolean;
     platformMark: SitePlatformMark;
     primaryHost: string;
     primaryKind: 'subdomain' | 'custom';

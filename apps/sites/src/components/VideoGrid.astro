@@ -1,9 +1,10 @@
 ---
-import { formatDuration, localizedTitle, type SiteVideo } from '../lib/data';
+import { formatDuration, localizedTitle, otherChannelName, type SiteVideo } from '../lib/data';
 import type { Locale } from '../../../../packages/render/src/locale';
 
-interface Props { videos: SiteVideo[]; locale: Locale; testId?: string }
-const { videos, locale, testId } = Astro.props;
+/** `siteChannelId`: a video of another channel shows that channel's name */
+interface Props { videos: SiteVideo[]; siteChannelId: string; locale: Locale; testId?: string }
+const { videos, siteChannelId, locale, testId } = Astro.props;
 ---
 <ul class="video-grid" data-testid={testId}>
   {videos.map((v) => (
@@ -14,6 +15,7 @@ const { videos, locale, testId } = Astro.props;
           {v.durationSeconds && <span class="duration" dir="ltr">{formatDuration(v.durationSeconds, locale)}</span>}
         </span>
         <span class="video-title">{localizedTitle(v, locale)}</span>
+        {otherChannelName(v, siteChannelId, locale) && <span class="video-channel" dir="auto" data-testid="site-video-channel">{otherChannelName(v, siteChannelId, locale)}</span>}
       </a>
     </li>
   ))}
