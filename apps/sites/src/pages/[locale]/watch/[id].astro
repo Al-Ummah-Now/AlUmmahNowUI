@@ -25,9 +25,9 @@ const ld = [{ '@context': 'https://schema.org', '@type': 'VideoObject', name: ti
     <div class="player">
       <iframe src={embedUrl(cfg.videosWebUrl, { kind: 'video', id: video.id, lang: locale })} title={title} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" data-testid="site-player"></iframe>
     </div>
-    <h1 class="watch-title">{title}</h1>
+    <h1 class="watch-title" dir="auto">{title}</h1>
     {channelName && <p class="video-channel" dir="auto" data-testid="site-video-channel">{channelName}</p>}
-    {paragraphs.map((p) => <p class="watch-description">{p}</p>)}
+    {paragraphs.map((p) => <p class="watch-description" dir="auto">{p}</p>)}
     <p><a href={watchUrl(cfg.videosWebUrl, { kind: 'video', id: video.id, lang: locale })} data-testid="site-watch-on-platform">{t.joinDiscussion}</a></p>
   </section>
 </SiteLayout>

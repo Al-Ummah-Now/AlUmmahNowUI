@@ -90,6 +90,13 @@ test('watch pages: canonical on the videos site for a subdomain, on the site for
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `http://${HOSTS.both}:${SITES_PORT}/en/posts/post-e2e-1/`);
 });
 
+test('an English description keeps its own direction on an Arabic watch page', async ({ page }) => {
+  await page.goto(at(HOSTS.both, '/ar/watch/vid-e2e-1/'));
+  await expect(page.locator('.watch-description')).toHaveText('About the first video.');
+  await expect(page.locator('.watch-description')).toHaveCSS('direction', 'ltr');
+  await expect(page.locator('.watch-title')).toHaveCSS('direction', 'rtl');
+});
+
 test('another channel\'s video and unknown posts are 404 on a site', async ({ page }) => {
   expect((await page.goto(at(HOSTS.both, '/en/watch/not-ours/')))?.status()).toBe(404);
   expect((await page.goto(at(HOSTS.both, '/en/posts/nope/')))?.status()).toBe(404);
