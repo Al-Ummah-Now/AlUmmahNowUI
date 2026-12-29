@@ -17,7 +17,7 @@ const description = video.descriptions[locale] ?? video.description;
 const paragraphs = (description ?? '').split(/\n{2,}/).slice(0, 6);
 const own = video.channelId === site.channel.id;
 const channelName = otherChannelName(video, site.channel.id, locale);
-const canonical = watchCanonical(site, locale, video.id, cfg.videosWebUrl, ctx.scheme, own);
+const canonical = watchCanonical(site, locale, video.id, cfg.videosWebUrl, ctx.scheme, own, video.isShort);
 const ld = [{ '@context': 'https://schema.org', '@type': 'VideoObject', name: title, description: description ?? title, thumbnailUrl: video.thumbnailUrl ?? undefined, uploadDate: video.publishedAt ?? undefined, embedUrl: embedUrl(cfg.videosWebUrl, { kind: 'video', id: video.id, lang: locale }), url: canonical }];
 ---
 <SiteLayout ctx={ctx} title={title} description={description} alternates={alternates(site, `watch/${video.id}/`)} canonical={canonical} ogType="video.other" ogImage={video.thumbnailUrl} ogVideoId={video.id} jsonLd={ld} active="videos" hreflang={own && watchHasHreflang(site)}>
@@ -28,6 +28,6 @@ const ld = [{ '@context': 'https://schema.org', '@type': 'VideoObject', name: ti
     <h1 class="watch-title" dir="auto">{title}</h1>
     {channelName && <p class="video-channel" dir="auto" data-testid="site-video-channel">{channelName}</p>}
     {paragraphs.map((p) => <p class="watch-description" dir="auto">{p}</p>)}
-    <p><a href={watchUrl(cfg.videosWebUrl, { kind: 'video', id: video.id, lang: locale })} data-testid="site-watch-on-platform">{t.joinDiscussion}</a></p>
+    <p><a href={watchUrl(cfg.videosWebUrl, { kind: 'video', id: video.id, lang: locale, short: video.isShort })} data-testid="site-watch-on-platform">{t.joinDiscussion}</a></p>
   </section>
 </SiteLayout>

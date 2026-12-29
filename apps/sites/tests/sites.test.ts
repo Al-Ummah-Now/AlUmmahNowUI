@@ -140,6 +140,12 @@ describe('canonical rules (SS7)', () => {
     expect(watchPagesInSitemap(own)).toBe(true);
   });
 
+  it('a Short names its /shorts/ page on the videos site (its /video/ address only redirects there)', () => {
+    expect(watchCanonical(fixtureSite(), 'ar', 'vid1', 'https://videos.alummahnow.net', 'https', true, true)).toBe('https://videos.alummahnow.net/ar/shorts/vid1');
+    const own = fixtureSite({ primaryHost: 'example.com', primaryKind: 'custom' });
+    expect(watchCanonical(own, 'en', 'vid1', 'https://videos.alummahnow.net', 'https', true, true)).toBe('https://example.com/en/watch/vid1/');
+  });
+
   it('hreflang pairs only the languages the site serves', () => {
     const both = fixtureSite();
     expect(hreflangLinks(both, alternates(both, 'about/')).map((l) => l.hreflang)).toEqual(['en', 'ar', 'x-default']);
