@@ -5,7 +5,7 @@
  * `docs/embeds/README.md` §2 (`/embed/v/{id}`, `/embed/p/{id}`; `lang`, `start`,
  * `autoplay` which always starts muted). Change them here only.
  * Watch and channel URLs follow apps/web today:
- *   /{locale}/video/{id}, /{locale}/playlist/{id}, /{locale}/@{handle} or /{locale}/channels/{id}.
+ *   /{locale}/video/{id} (a Short: /{locale}/shorts/{id}), /{locale}/playlist/{id}, /{locale}/@{handle} or /{locale}/channels/{id}.
  */
 import type { Locale } from './locale';
 
@@ -47,8 +47,9 @@ export function embedUrl(videosWebUrl: string, t: EmbedTarget): string {
   return url.toString();
 }
 
-export function watchUrl(videosWebUrl: string, t: Omit<EmbedTarget, 'start' | 'autoplay'>): string {
-  const segment = t.kind === 'playlist' ? 'playlist' : 'video';
+/** `short`: a known Short, whose /video/ address only redirects to its /shorts/ one. */
+export function watchUrl(videosWebUrl: string, t: Omit<EmbedTarget, 'start' | 'autoplay'> & { short?: boolean }): string {
+  const segment = t.kind === 'playlist' ? 'playlist' : t.short ? 'shorts' : 'video';
   return `${base(videosWebUrl)}/${t.lang}/${segment}/${assertId(t.id)}`;
 }
 
