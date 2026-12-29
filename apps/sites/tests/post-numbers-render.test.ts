@@ -144,7 +144,7 @@ describe.each(['en', 'ar'] as const)('the text of a scholar post is shown as typ
     expect(sitePostRenderProps(post, ctx).preview).toEqual([typed, 'Two.']);
     for (const full of [true, false]) {
       const html = clean(await container.renderToString(PostCard, { props: { ctx, post, full } }));
-      expect(html).toContain(`<p dir="auto">${shown}</p>`);
+      expect(html).toContain(`<p ${full ? '' : 'class="post-kind-preview" '}dir="auto">${shown}</p>`);
       if (kind === 'poll' || kind === 'quiz') expect(html).toContain(`<bdi>${shown}</bdi>`);
     }
   });
