@@ -7,10 +7,14 @@
  *      the menu too, then the logo gives way; at the normal size both always stay (NAV.md);
  *   4. it takes a third line;
  *   5. it is shortened after a whole word; the full name stays the link's accessible name.
+ * A compound name («عبد الرحمن», "Sh. Mustafa": lib/name-units.ts) is one word in all of this: spans that don't
+ * wrap keep it together, so the text itself is unchanged. Only one wider than the line at the smallest size may break.
  * From 1024px there is no menu panel: the controls stay. The styles are in sites.css (`data-fold`,
  * `data-name-wrap`, `data-no-logo`). Checked again when the bar or its tools change size and once the
  * fonts are in.
  */
+import { nameUnits } from '../lib/name-units';
+
 const SMALLEST = 13;
 
 export function fitHeader(header = document.querySelector<HTMLElement>('.site-header')): void {
@@ -18,14 +22,23 @@ export function fitHeader(header = document.querySelector<HTMLElement>('.site-he
   const name = brand?.querySelector<HTMLElement>('.aun-brand-name');
   if (!header || !brand || !name) return;
   const full = name.textContent ?? '';
-  const words = full.trim().split(/\s+/);
+  const parts = nameUnits(full);
+  const write = (to: HTMLElement, some: string[], loose: Set<string>, end = '') => {
+    to.replaceChildren(...some.map((part) => {
+      if (loose.has(part) || !/\S[\s\u2010-]+\S/.test(part)) return part;
+      const unit = document.createElement('span');
+      unit.className = 'site-name-unit';
+      unit.textContent = part;
+      return unit;
+    }), end);
+  };
   const canFold = !!header.querySelector('.aun-header-panel .aun-more');
   const canFoldSignIn = !!header.querySelector('.site-more-signin');
 
   // measured to a part of a pixel: scrollWidth is rounded, and a zoomed page has fractions
   const text = document.createRange();
   const oneLine = () => {
-    text.selectNodeContents(name.firstElementChild ?? name);
+    text.selectNodeContents(name.querySelector('[aria-hidden]') ?? name);
     return text.getBoundingClientRect().width <= name.getBoundingClientRect().width + 0.25;
   };
   const fits = (lines: number) => {
@@ -45,7 +58,8 @@ export function fitHeader(header = document.querySelector<HTMLElement>('.site-he
     }
   };
   const fit = () => {
-    name.textContent = full;
+    const loose = new Set<string>();
+    write(name, parts, loose);
     for (const state of ['fold', 'nameWrap', 'noLogo']) delete header.dataset[state];
     name.style.fontSize = '';
     if (oneLine()) return;
@@ -65,14 +79,25 @@ export function fitHeader(header = document.querySelector<HTMLElement>('.site-he
       if (shrink(2)) return;
     }
     if (shrink(3)) return;
+    const room = name.getBoundingClientRect().width + 0.25;
+    for (const unit of name.querySelectorAll('.site-name-unit')) if (unit.getBoundingClientRect().width > room) loose.add(unit.textContent ?? '');
+    if (loose.size) {
+      write(name, parts, loose);
+      if (shrink(3)) return;
+    }
+    if (parts.length < 3) return; // one unit: nothing to leave out
     const shown = document.createElement('span');
+    shown.className = 'site-name-short';
     shown.setAttribute('aria-hidden', 'true');
     const whole = document.createElement('span');
     whole.className = 'aun-visually-hidden';
     whole.textContent = full;
     name.replaceChildren(shown, whole);
-    for (let n = words.length - 1; n > 0; n--) {
-      shown.textContent = `${words.slice(0, n).join(' ').replace(/[,،;؛:–—-]+$/, '')}…`;
+    // every other part is the space between two units
+    for (let n = parts.length - 2; n > 0; n -= 2) {
+      const some = parts.slice(0, n);
+      some.push(some.pop()!.replace(/[,،;؛:–—-]+$/, ''));
+      write(shown, some, loose, '…');
       if (fits(3)) return;
     }
   };

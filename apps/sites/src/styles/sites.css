@@ -172,6 +172,15 @@ html:not([data-js]) .site-header .aun-brand-name,
 .site-header[data-name-wrap] .aun-brand {
   padding-block: 0;
 }
+/* a compound name («عبد الرحمن») is not broken between lines */
+.site-name-unit {
+  white-space: nowrap;
+}
+/* copying a shortened name gives the whole one, which stands beside it unseen */
+.site-name-short {
+  user-select: none;
+  -webkit-user-select: none;
+}
 .site-header[data-no-logo] .aun-brand-mark {
   display: none;
 }
