@@ -29,7 +29,7 @@ const year = formatYear(new Date().getUTCFullYear(), locale);
 // Off or unconfigured: no newsletter / apps sections or links (src/lib/features.ts)
 const siteFeatures = featuresFromRequest(Astro.request);
 const newsletter = siteFeatures.newsletter;
-const showApps = siteFeatures.appDownloads;
+const showApps = siteFeatures.appDownloads || siteFeatures.stores.length > 0;
 ---
 <footer class="site-footer">
   <div class="wrap">

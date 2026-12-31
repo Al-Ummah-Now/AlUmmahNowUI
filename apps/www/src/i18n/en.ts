@@ -286,6 +286,7 @@ export const en = {
   appDownloads: {
     title: 'Apps',
     intro: 'Install Al Ummah Now on desktop computers and mobile devices.',
+    introMobile: 'Install Al Ummah Now on your phone or tablet.',
     desktopSection: 'Desktop apps',
     mobileSection: 'Mobile apps',
     desktopInstallers: 'On desktop',
@@ -332,6 +333,8 @@ export const en = {
     kindExe: 'Installer',
     kindTar: 'TAR archive',
     kindApk: 'APK package',
+    getOnGooglePlay: 'Get it on Google Play',
+    getOnAppStore: 'Download on the App Store',
   },
   footer: {
     apps: 'Apps',

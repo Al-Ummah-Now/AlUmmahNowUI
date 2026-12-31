@@ -4,6 +4,7 @@
  */
 import { embedOrigin } from './embeds';
 import type { Config } from './env';
+import { detectDownloadOs } from './downloads';
 import { imgSrcSources, VIDEO_MEDIA_HOSTS } from './images';
 import { articlesPath, isLocale, negotiateLocale } from './locale';
 import { isPreviewPath } from './preview';
@@ -231,6 +232,12 @@ export function isCacheableResponse(response: Response): boolean {
 export function htmlCacheKey(url: string, version: string, theme = '', features = ''): string {
   if (!version && !theme && !features) return url;
   return cacheKeyUrl(url, features ? { __v: version, __t: theme, __f: features } : { __v: version, __t: theme });
+}
+
+/** The visitor's system on the page that is rendered for it (/{locale}/apps/): '' on every other page. */
+export function systemVariant(request: Request): string {
+  if (!/^\/[a-z]{2}\/apps\/?$/.test(new URL(request.url).pathname)) return '';
+  return `-${detectDownloadOs(request.headers.get('user-agent') ?? '') ?? 'other'}`;
 }
 
 export async function withHtmlCache(

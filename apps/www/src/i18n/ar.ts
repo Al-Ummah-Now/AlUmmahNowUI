@@ -285,6 +285,7 @@ export const ar: Messages = {
   appDownloads: {
     title: 'التطبيقات',
     intro: 'نزّل تطبيقات الأمة الآن على أجهزة الحاسوب والجوّال.',
+    introMobile: 'نزّل تطبيق الأمة الآن على هاتفك أو جهازك اللوحي.',
     desktopSection: 'تطبيقات سطح المكتب',
     mobileSection: 'تطبيقات الجوّال',
     desktopInstallers: 'على الحاسوب',
@@ -331,6 +332,8 @@ export const ar: Messages = {
     kindExe: 'مثبّت EXE',
     kindTar: 'ملف مضغوط TAR',
     kindApk: 'حزمة APK',
+    getOnGooglePlay: 'احصل عليه من Google Play',
+    getOnAppStore: 'نزّله من App Store',
   },
   footer: {
     apps: 'التطبيقات',

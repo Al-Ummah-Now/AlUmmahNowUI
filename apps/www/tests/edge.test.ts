@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activateRedirect, apexRedirect, applySecurityHeaders, legacyArticlesRedirect, contentSecurityPolicy, formActionSources, HTML_FRESH_SEC, HTML_LEASE_SEC, HTML_SWR_SEC, htmlCacheKey, isCacheableRequest, withHtmlCache } from '../src/lib/edge';
+import { systemVariant, activateRedirect, apexRedirect, applySecurityHeaders, legacyArticlesRedirect, contentSecurityPolicy, formActionSources, HTML_FRESH_SEC, HTML_LEASE_SEC, HTML_SWR_SEC, htmlCacheKey, isCacheableRequest, withHtmlCache } from '../src/lib/edge';
 import { config } from '../src/lib/env';
 import { normalizeImageUrl } from '../src/lib/images';
 import { robotsTxt } from '../src/lib/seo';
@@ -272,5 +272,14 @@ describe('stale-while-revalidate single flight (audit UI-2)', () => {
     const late = await withHtmlCache(new Request(url), cache as unknown as Cache, w.waitUntil, async () => html('v9'), () => (HTML_FRESH_SEC + HTML_SWR_SEC) * 1000 + 1, new Map());
     expect(late.headers.get('X-Edge-Cache')).toBe('MISS');
     expect(await late.text()).toBe('v9');
+  });
+});
+
+describe('systemVariant', () => {
+  const variant = (path: string, userAgent = '') => systemVariant(new Request(`https://www.alummahnow.net${path}`, { headers: { 'user-agent': userAgent } }));
+  it('keeps the Apps page of each system apart in the cache, and no other page', () => {
+    const systems = ['Mozilla/5.0 (Linux; Android 15; Pixel 9)', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', ''];
+    for (const path of ['/en/apps/', '/ar/apps/', '/ar/apps']) expect(systems.map((ua) => variant(path, ua))).toEqual(['-android', '-ios', '-windows', '-other']);
+    for (const path of ['/en/', '/en/apps/x', '/en/articles/apps/']) expect(systems.map((ua) => variant(path, ua))).toEqual(['', '', '', '']);
   });
 });

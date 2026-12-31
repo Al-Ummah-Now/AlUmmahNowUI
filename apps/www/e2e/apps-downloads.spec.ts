@@ -1,4 +1,6 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { PLAY_VIEWER } from './stub-newsletter';
 
 test.describe('www Apps downloads page', () => {
   test('footer links to Apps, renders OS spotlight with inline SVG icon, switches Other platforms, and expands More options', async ({ page }, testInfo) => {
@@ -118,7 +120,7 @@ test.describe('www Apps downloads page', () => {
       await expect(page.getByTestId('mobile-unavailable-viewer')).toHaveText('غير متاح لآيفون بعد');
       await expect(page.getByTestId('apps-mobile-view-viewer').getByTestId('mobile-cta-viewer')).toBeHidden();
     } else {
-      await expect(page.getByTestId('apps-mobile-view-viewer').getByTestId('mobile-cta-viewer')).toContainText('تنزيل لأندرويد');
+      await expect(page.getByTestId('mobile-store-viewer-googlePlay').filter({ visible: true })).toContainText('احصل عليه من');
       const mobileMore = page.getByTestId('mobile-more-viewer');
       await mobileMore.locator('summary').click();
       const apkItem = page.getByTestId('mobile-file-viewer-android-apk');
@@ -130,7 +132,7 @@ test.describe('www Apps downloads page', () => {
     expect(overflow).toBe(false);
   });
 
-  test('phone viewport puts mobile-capable app first with single Android CTA on Android/unknown or iPhone unavailable line on iPhone', async ({ page }, testInfo) => {
+  test('phone viewport puts mobile-capable app first with the store on Android or the iPhone unavailable line on iPhone', async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/en/apps/');
     const mobileView = page.getByTestId('apps-mobile-view-viewer');
@@ -140,13 +142,64 @@ test.describe('www Apps downloads page', () => {
       await expect(mobileView.getByTestId('mobile-unavailable-viewer')).toHaveText('Not available for iPhone yet');
       await expect(mobileView.getByTestId('mobile-cta-viewer')).toBeHidden();
     } else {
-      await expect(mobileView.getByTestId('mobile-cta-viewer')).toBeVisible();
-      await expect(mobileView.getByTestId('mobile-cta-viewer')).toContainText('Download for Android');
-      await expect(mobileView.getByTestId('mobile-channel-viewer')).toHaveCount(0);
-      await expect(mobileView.getByTestId('mobile-unsigned-viewer')).toHaveCount(0);
+      await expect(mobileView.getByTestId('mobile-store-viewer-googlePlay').filter({ visible: true })).toHaveCount(1);
+      // The file stays, under More options
+      await expect(mobileView.getByTestId('mobile-cta-viewer')).toHaveCount(0);
+      await expect(mobileView.getByTestId('mobile-more-viewer')).toBeVisible();
     }
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     expect(overflow).toBe(false);
+  });
+
+  for (const [locale, name] of [['en', 'Get it on Google Play: Al Ummah Now'], ['ar', 'احصل عليه من Google Play: الأمة الآن']] as const) {
+    test(`${locale}: the store badge leads to the app's store page, by its name and by keyboard`, async ({ page }, testInfo) => {
+      const project = testInfo.project.name;
+      await page.goto(`/${locale}/apps/`);
+      const link = page.getByRole('link', { name, exact: true });
+      await expect(link).toHaveCount(1);
+      await expect(link).toHaveAttribute('href', PLAY_VIEWER.url[locale]);
+
+      // Google's rules: the picture as it is, at least 28px high (the file has the badge inside its clear space)
+      const picture = await link.locator('img').evaluate(async (img: HTMLImageElement) => {
+        await img.decode();
+        return { shape: img.width / img.height / (img.naturalWidth / img.naturalHeight), height: img.height * (168 / 250) };
+      });
+      expect(picture.shape).toBeCloseTo(1, 1);
+      expect(picture.height).toBeGreaterThanOrEqual(28);
+
+      // Safari's Tab goes to links only with Option
+      const tab = project === 'iphone' ? 'Alt+Tab' : 'Tab';
+      await link.focus();
+      await page.keyboard.press(`Shift+${tab}`);
+      await expect(link).not.toBeFocused();
+      await page.keyboard.press(tab);
+      await expect(link).toBeFocused();
+      await page.locator('h1').click();
+
+      for (const mode of ['light', 'dark'] as const) {
+        // Colours are measured once the change has finished fading in
+        await page.evaluate(async (m) => {
+          document.documentElement.dataset.mode = m;
+          await Promise.allSettled(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished));
+        }, mode);
+        const { violations } = await new AxeBuilder({ page }).include('[data-testid="apps-download-page"]').analyze();
+        expect(violations.map((v) => v.id), mode).toEqual([]);
+        if (process.env.STORE_SHOTS) await page.screenshot({ path: `${process.env.STORE_SHOTS}/www-apps-${locale}-${mode}-${project}.png` });
+      }
+      expect((await page.locator('script[type="application/ld+json"]').allTextContents()).join()).toContain('MobileApplication');
+    });
+  }
+
+  test('a system tab with the store in it does not show the badge twice', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'Desktop spotlight view test');
+    await page.goto('/en/apps/');
+    const badge = page.getByTestId('desktop-store-viewer-googlePlay').filter({ visible: true });
+    await expect(badge).toHaveCount(1);
+    await page.getByTestId('desktop-tab-viewer-android').click();
+    await expect(page.getByTestId('desktop-spotlight-viewer-android').getByRole('link', { name: /Google Play/ })).toBeVisible();
+    await expect(badge).toHaveCount(1);
+    await page.getByTestId('desktop-tab-viewer-windows').click();
+    await expect(badge).toHaveCount(1);
   });
 });

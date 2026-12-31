@@ -1,0 +1,51 @@
+---
+/**
+ * The stores' own badges, linking to the app's page there. The pictures in public/brand/stores are the
+ * stores' files, unchanged: never recolour, crop or redraw them. Same files and rules as the videos app
+ * (AlUmmahNow apps/web src/components/apps/StoreBadge.tsx).
+ * Google: at least 28px high, a quarter of its height clear on every side (its file has that margin
+ * inside), never smaller than another store's badge.
+ */
+import type { Locale } from '../lib/locale';
+import { isStoreFor, storePlatforms, type AppStoreId, type StoreListing } from '../lib/stores';
+import type { Messages } from '../i18n/en';
+
+interface Props {
+  stores: StoreListing[];
+  locale: Locale;
+  t: Messages;
+  appName: string;
+  testId: string;
+  /** The system whose panel is open: that panel shows its store itself (the page's script keeps this in step) */
+  hiddenFor?: string | null;
+}
+const { stores, locale, t, appName, testId, hiddenFor = null } = Astro.props;
+
+const BADGES: Record<AppStoreId, { src: Record<Locale, string>; width: number; height: number }> = {
+  // Google's public Arabic file still has the old logo, which its rules forbid. The current one is only in its
+  // partner hub: put it here when we have it, and the caption below goes
+  googlePlay: { src: { en: '/brand/stores/google-play-en.png', ar: '/brand/stores/google-play-en.png' }, width: 186, height: 72 },
+  appStore: { src: { en: '/brand/stores/app-store-en.svg', ar: '/brand/stores/app-store-en.svg' }, width: 144, height: 48 },
+};
+const labels: Record<AppStoreId, string> = { googlePlay: t.appDownloads.getOnGooglePlay, appStore: t.appDownloads.getOnAppStore };
+---
+<div class="apps-store-badges">
+  {stores.map((listing) => {
+    const { app, store, url } = listing;
+    const badge = BADGES[store];
+    return (
+      <a
+        href={url[locale]}
+        rel="noopener"
+        class={`apps-store-badge apps-store-${store}`}
+        aria-label={`${labels[store]}: ${appName}`}
+        data-store-platforms={storePlatforms(listing).join(' ')}
+        hidden={isStoreFor(listing, hiddenFor)}
+        data-testid={`${testId}-store-${app}-${store}`}
+      >
+        <img src={badge.src[locale]} alt="" width={badge.width} height={badge.height} />
+        {locale === 'ar' && badge.src.ar === badge.src.en ? <span>{labels[store]}</span> : null}
+      </a>
+    );
+  })}
+</div>
