@@ -56,7 +56,9 @@ runs:
         done
         exit 1
 
-    # The browsers' OS packages: always apt (not cacheable), so retried with a fresh index
+    # The browsers' OS packages: always apt (not cacheable), so retried with a fresh index. About 220 MB, normally under
+    # a minute with their setup. A mirror can also answer and send almost nothing (2026-12-31: six minutes for 85 MB, and
+    # the job ran out of time), so the first two get two minutes each. What they did send is kept for the next one.
     - name: OS dependencies
       shell: bash
       working-directory: ${{ inputs.working-directory }}
@@ -65,13 +67,17 @@ runs:
       run: |
         node_bin=$(command -v node)
         playwright_cli=$(node -p 'require.resolve("@playwright/test/cli")')
+        limit=120
         for mirror in "" "http://archive.ubuntu.com/ubuntu/" "http://us.archive.ubuntu.com/ubuntu/"; do
+          [ "$mirror" = "http://us.archive.ubuntu.com/ubuntu/" ] && limit=360
           # Run the timeout as root so it can stop Playwright's apt children.
           # Otherwise a timed-out install can keep the dpkg lock through every retry.
           if bash "${{ github.action_path }}/../apt-install/apt-setup.sh" "$mirror" \
-            && sudo timeout --kill-after=15s 360 "$node_bin" "$playwright_cli" install-deps $BROWSERS; then
+            && sudo timeout --kill-after=15s "$limit" "$node_bin" "$playwright_cli" install-deps $BROWSERS; then
             exit 0
           fi
-          echo "::warning::playwright install-deps failed on ${mirror:-the configured mirror}"
+          echo "::warning::playwright install-deps failed or took over ${limit} s on ${mirror:-the configured mirror}"
+          # Stopped while setting packages up: finish that first, or the next install refuses
+          sudo dpkg --configure -a || true
         done
         exit 1
