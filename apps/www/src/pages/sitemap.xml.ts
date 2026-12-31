@@ -12,7 +12,8 @@ export const GET: APIRoute = async (ctx) => {
   // Scholar pages and posts canonical on a scholar's own site are listed by that site instead
   const memo = new Map<string, Promise<SiteLookup>>();
   const data = await withoutSiteCanonicals({ items: raw.items, scholars: raw.scholars ?? [] }, (c) => channelSite(rc.videos, c, memo), rc.videos.log);
-  return new Response(buildSitemap(rc.cfg.siteUrl, data.items, data.scholars, { appDownloads: featuresFromRequest(ctx.request).appDownloads }), {
+  const { appDownloads, stores } = featuresFromRequest(ctx.request);
+  return new Response(buildSitemap(rc.cfg.siteUrl, data.items, data.scholars, { apps: appDownloads || stores.length > 0 }), {
     headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'X-Content-Source': rc.cms.source() },
   });
 };

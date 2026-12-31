@@ -35,7 +35,7 @@ function entry(loc: string, lastmod: string | null, alternates: Partial<Record<L
   return `<url><loc>${x(loc)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}${alts}</url>`;
 }
 
-export function buildSitemap(siteUrl: string, items: Item[], scholars: Scholar[], opts: { appDownloads?: boolean } = {}): string {
+export function buildSitemap(siteUrl: string, items: Item[], scholars: Scholar[], opts: { apps?: boolean } = {}): string {
   const live = items.filter((i) => i.locale === 'en' || i.locale === 'ar');
   const urls: string[] = [];
 
@@ -51,7 +51,7 @@ export function buildSitemap(siteUrl: string, items: Item[], scholars: Scholar[]
     const alternates = Object.fromEntries(LOCALES.map((l) => [l, `${siteUrl}/${l}${path}`])) as Record<Locale, string>;
     for (const l of LOCALES) urls.push(entry(alternates[l], sectionDay[path] ?? null, alternates));
   }
-  if (opts.appDownloads) {
+  if (opts.apps) {
     const alternates = Object.fromEntries(LOCALES.map((l) => [l, `${siteUrl}/${l}/apps/`])) as Record<Locale, string>;
     for (const l of LOCALES) urls.push(entry(alternates[l], null, alternates));
   }

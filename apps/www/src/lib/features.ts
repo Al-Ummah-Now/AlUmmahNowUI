@@ -1,11 +1,13 @@
 /**
  * Optional features of the public site, read from one place: `GET <ADMIN_API_URL>/public/features`
- * → `{ newsletter }` (AlUmmahNow apps/admin-api src/lib/public-features.ts). Owner rule: a feature
+ * → `{ newsletter, appDownloads, stores? }` (AlUmmahNow apps/admin-api src/lib/public-features.ts). Owner rule: a feature
  * that is off or not configured is invisible — no footer section, no link, no page (404), no
  * "not working right now" text.
  *
  *   newsletter: the admin API can send (its Resend key and mail queue are bound) AND www can reach it
  *               (ADMIN_API_URL and INTERNAL_API_KEY are set here).
+ *   stores:     the brand's apps in public stores (src/lib/stores.ts). The admin API names them on
+ *               production only; they don't follow appDownloads, which is about the files we host.
  *
  * Caching as in site-theme.ts: kept per isolate for FEATURES_FRESH_MS, then served stale while one
  * background refresh runs; a cold isolate waits FEATURES_TIMEOUT_MS at most. The flags are part of
@@ -14,6 +16,7 @@
  * request; a known answer is kept while a refresh fails.
  */
 import type { Config, WwwEnv } from './env';
+import { readStores, type StoreListing } from './stores';
 
 export const FEATURES_FRESH_MS = 30_000;
 export const FEATURES_TIMEOUT_MS = 500;
@@ -25,8 +28,9 @@ export const FEATURES_HEADER = 'x-www-features';
 export interface SiteFeatures {
   newsletter: boolean;
   appDownloads: boolean;
+  stores: StoreListing[];
 }
-export const FEATURES_OFF: SiteFeatures = { newsletter: false, appDownloads: false };
+export const FEATURES_OFF: SiteFeatures = { newsletter: false, appDownloads: false, stores: [] };
 
 interface Answer {
   features: SiteFeatures;
@@ -56,11 +60,12 @@ async function fetchFeatures(url: string, fetcher: Fetcher): Promise<Answer> {
       cf: { cacheTtl: EDGE_TTL_SEC, cacheEverything: true },
     });
     if (!res.ok) return { features: FEATURES_OFF, known: false };
-    const body = (await res.json()) as { newsletter?: unknown; appDownloads?: unknown } | null;
+    const body = (await res.json()) as { newsletter?: unknown; appDownloads?: unknown; stores?: unknown } | null;
     return {
       features: {
         newsletter: body?.newsletter === true,
         appDownloads: body?.appDownloads === true,
+        stores: readStores(body?.stores),
       },
       known: true,
     };
@@ -117,8 +122,9 @@ export async function resolveFeatures(
   return adminFeatures(cfg.adminApiUrl, waitUntil, fetcher);
 }
 
-/** Short form for the request header and the HTML cache key: e.g. `n1d0` / `n1d1`. */
-export const featuresToken = (f: SiteFeatures) => `n${f.newsletter ? 1 : 0}d${f.appDownloads ? 1 : 0}`;
+/** Short form for the request header and the HTML cache key: `n1d0`, or `n1d0s<the stores as JSON, encoded>`. */
+export const featuresToken = (f: SiteFeatures) =>
+  `n${f.newsletter ? 1 : 0}d${f.appDownloads ? 1 : 0}${f.stores.length ? `s${encodeURIComponent(JSON.stringify(f.stores))}` : ''}`;
 
 /** The request Astro renders, with the flags in FEATURES_HEADER (a client's own value is replaced). */
 export function withFeaturesHeader(request: Request, f: SiteFeatures): Request {
@@ -129,9 +135,14 @@ export function withFeaturesHeader(request: Request, f: SiteFeatures): Request {
 
 /** In Astro: the flags the Worker resolved. Rendered without them (e.g. `astro dev`): everything off. */
 export function featuresFromRequest(request: Request): SiteFeatures {
-  const v = request.headers.get(FEATURES_HEADER) ?? '';
-  return {
-    newsletter: v === 'n1' || v.startsWith('n1d'),
-    appDownloads: v.endsWith('d1'),
-  };
+  const [, newsletter, appDownloads, stores] = /^n([01])(?:d([01])(?:s(.+))?)?$/.exec(request.headers.get(FEATURES_HEADER) ?? '') ?? [];
+  return { newsletter: newsletter === '1', appDownloads: appDownloads === '1', stores: stores ? storesFromToken(stores) : [] };
+}
+
+function storesFromToken(encoded: string): StoreListing[] {
+  try {
+    return readStores(JSON.parse(decodeURIComponent(encoded)));
+  } catch {
+    return [];
+  }
 }

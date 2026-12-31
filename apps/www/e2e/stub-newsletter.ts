@@ -14,8 +14,12 @@ import { LOCAL_KEY } from '../src/lib/newsletter.ts';
 export const NEWSLETTER_OFF = process.env.STUB_NEWSLETTER === 'off';
 export const DOWNLOADS_OFF = process.env.STUB_NEWSLETTER === 'off' || process.env.STUB_DOWNLOADS === 'off';
 
+/** As production's admin API names it (AlUmmahNow packages/tenancy `brand.stores`). */
+const PLAY = 'https://play.google.com/store/apps/details?id=net.alummahnow.app';
+export const PLAY_VIEWER = { app: 'viewer', store: 'googlePlay', url: { en: `${PLAY}&hl=en`, ar: `${PLAY}&hl=ar` } };
+
 /** GET /public/features (AlUmmahNow apps/admin-api src/lib/public-features.ts). */
-export const publicFeatures = () => ({ newsletter: !NEWSLETTER_OFF, appDownloads: !DOWNLOADS_OFF });
+export const publicFeatures = () => ({ newsletter: !NEWSLETTER_OFF, appDownloads: !DOWNLOADS_OFF, ...(DOWNLOADS_OFF ? {} : { stores: [PLAY_VIEWER] }) });
 
 export const NL_SITE_KEY = '1x00000000000000000000AA';
 export const NL_TOKENS = {

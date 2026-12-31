@@ -129,11 +129,12 @@ export function groupDownloadArtifactsByPlatform(
   return ordered;
 }
 
-export function groupDownloadsByApp(files: PublicDownloadFile[]): Array<{ app: PublicDownloadApp; files: PublicDownloadFile[] }> {
+/** Apps in their order, each with its files; an app in `also` is kept without any. */
+export function groupDownloadsByApp(files: PublicDownloadFile[], also: readonly PublicDownloadApp[] = []): Array<{ app: PublicDownloadApp; files: PublicDownloadFile[] }> {
   const out: Array<{ app: PublicDownloadApp; files: PublicDownloadFile[] }> = [];
   for (const app of APP_ORDER) {
     const appFiles = files.filter((f) => f.app === app);
-    if (appFiles.length > 0) out.push({ app, files: appFiles });
+    if (appFiles.length > 0 || also.includes(app)) out.push({ app, files: appFiles });
   }
   return out;
 }

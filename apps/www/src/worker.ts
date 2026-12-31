@@ -13,7 +13,7 @@ import { writeFreezeResponse } from '../../../packages/render/src/write-freeze';
  * and the cron (wrangler.jsonc triggers): the single writer of the KV content snapshots.
  */
 import { handle } from '@astrojs/cloudflare/handler';
-import { activateRedirect, apexRedirect, applySecurityHeaders, legacyArticlesRedirect, rootResponse, rootRewrite, versionResponse, withHtmlCache } from './lib/edge';
+import { systemVariant, activateRedirect, apexRedirect, applySecurityHeaders, legacyArticlesRedirect, rootResponse, rootRewrite, versionResponse, withHtmlCache } from './lib/edge';
 import type { ExecutionContext } from './lib/cf';
 import { createCmsDeps } from './lib/cms';
 import { THEME_HEADER, THEME_SOURCE_HEADER, resolveTheme, withThemeHeader } from './lib/site-theme';
@@ -67,7 +67,7 @@ const site = {
       out.headers.set(THEME_SOURCE_HEADER, theme.source);
       return out;
     };
-    const cached = await withHtmlCache(request, cache, waitUntil, render, Date.now, undefined, cfg.version, theme?.id ?? '', features ? featuresToken(features) : '');
+    const cached = await withHtmlCache(request, cache, waitUntil, render, Date.now, undefined, cfg.version, theme?.id ?? '', features ? featuresToken(features) + systemVariant(request) : '');
     // The street's tile variant, per response after the cache read (never in the cached copy)
     const served = withStreetVariant(cached, request);
     const response = root ? rootResponse(served, new URL(request.url).pathname.split('/')[1] ?? 'en') : served;

@@ -13,7 +13,8 @@ import ConfirmPage from '../src/pages/[locale]/newsletter/confirm.astro';
 import UnsubscribePage from '../src/pages/[locale]/newsletter/unsubscribe.astro';
 import AppsPage from '../src/pages/[locale]/apps/index.astro';
 import { config, type WwwEnv } from '../src/lib/env';
-import { FEATURES_HEADER } from '../src/lib/features';
+import { FEATURES_HEADER, featuresToken } from '../src/lib/features';
+import type { StoreListing } from '../src/lib/stores';
 import { en } from '../src/i18n/en';
 import { ar } from '../src/i18n/ar';
 
@@ -296,5 +297,54 @@ describe('/apps/ page when off or empty', () => {
     } finally {
       globalThis.fetch = origFetch;
     }
+  });
+});
+
+describe('/apps/ page of an app in a public store, with no files here', () => {
+  const PLAY: StoreListing = { app: 'viewer', store: 'googlePlay', url: { en: 'https://play.google.com/store/apps/details?id=x&hl=en', ar: 'https://play.google.com/store/apps/details?id=x&hl=ar' } };
+  const APPLE: StoreListing = { app: 'studio', store: 'appStore', url: { en: 'https://apps.apple.com/app/id1?l=en', ar: 'https://apps.apple.com/app/id1?l=ar' } };
+  const ANDROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 9)';
+  const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)';
+  const WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)';
+  const env: WwwEnv = { APP_ENV: 'production', ADMIN_API_URL: 'http://127.0.0.1:9', VIDEOS_API_URL: 'http://127.0.0.1:9', SESSION_SECRET: SECRET };
+  const flags = (stores: StoreListing[]) => featuresToken({ newsletter: false, appDownloads: false, stores });
+  const open = async (locale: 'en' | 'ar', stores: StoreListing[], userAgent: string) => {
+    const res = await container.renderToResponse(AppsPage, {
+      params: { locale },
+      locals: { runtime: { env, ctx: { waitUntil: () => undefined } } } as never,
+      request: new Request(`https://www.alummahnow.net/${locale}/apps/`, { headers: { [FEATURES_HEADER]: flags(stores), 'user-agent': userAgent } }),
+    });
+    expect(res.status).toBe(200);
+    return new new Window().DOMParser().parseFromString(await res.text(), 'text/html');
+  };
+  const shown = (doc: Awaited<ReturnType<typeof open>>, selector: string) => [...doc.querySelectorAll(selector)].filter((el) => !el.closest('[hidden]'));
+
+  it('Android: the badge leads, once per view, to the page in the visitor’s language', async () => {
+    for (const locale of ['en', 'ar'] as const) {
+      const doc = await open(locale, [PLAY], ANDROID);
+      expect(shown(doc, '.apps-store-badge').map((a) => a.getAttribute('href'))).toEqual([PLAY.url[locale], PLAY.url[locale]]);
+      expect(doc.querySelector('[data-more-stores]')).toBeNull();
+    }
+  });
+  it('others: the badge under "Mobile apps", and nothing is said to be missing or coming', async () => {
+    for (const userAgent of [IPHONE, WINDOWS]) {
+      const doc = await open('en', [PLAY], userAgent);
+      expect(shown(doc, '[data-more-stores] .apps-store-badge')).toHaveLength(2);
+      expect(shown(doc, '[data-more-stores] p')[0]?.textContent).toBe(en.appDownloads.mobileSection);
+      const page = doc.querySelector('[data-testid="apps-download-page"]');
+      expect(page?.textContent).not.toMatch(/\byet\b|soon|App Store/i);
+      expect(page?.textContent).toContain(en.appDownloads.introMobile);
+    }
+  });
+  it('another app in another store needs nothing but its listing', async () => {
+    const doc = await open('en', [PLAY, APPLE], IPHONE);
+    expect(shown(doc, '[data-app-section="studio"] .apps-store-badge').map((a) => a.getAttribute('aria-label'))).toEqual(Array(2).fill('Download on the App Store: Al Ummah Now Studio'));
+    expect(shown(doc, '[data-app-section="studio"] [data-more-stores]')).toHaveLength(0);
+  });
+  it('the footer links to the page', async () => {
+    const props = { locale: 'en' as const, nav: [], settings: null, videosWebUrl: 'https://videos.alummahnow.net' };
+    const footer = (stores: StoreListing[]) => container.renderToString(Footer, { props, request: new Request('https://www.alummahnow.net/en/', { headers: { [FEATURES_HEADER]: flags(stores) } }) });
+    expect(await footer([PLAY])).toContain('footer-apps');
+    expect(await footer([])).not.toContain('footer-apps');
   });
 });

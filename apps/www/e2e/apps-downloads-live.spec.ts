@@ -5,7 +5,7 @@ for (const locale of LOCALES) {
   test(`${locale}: Apps footer and route follow public feature availability`, async ({ page, request }) => {
     const features = await request.get(`${ADMIN_API_URL}/public/features`);
     expect(features.ok(), 'public features API should respond successfully').toBe(true);
-    const { appDownloads } = (await features.json()) as { appDownloads?: boolean };
+    const { appDownloads, stores = [] } = (await features.json()) as { appDownloads?: boolean; stores?: unknown[] };
     // Older admin API deployments omit appDownloads. The Worker treats an absent flag as off.
     expect([undefined, true, false]).toContain(appDownloads);
 
@@ -14,7 +14,7 @@ for (const locale of LOCALES) {
     const footerLink = page.getByTestId('footer-apps');
     const appsPath = `/${locale}/apps/`;
 
-    if (appDownloads === true) {
+    if (appDownloads === true || stores.length > 0) {
       await expect(footerLink).toBeVisible();
       await expect(footerLink).toHaveAttribute('href', appsPath);
       const apps = await page.goto(appsPath);

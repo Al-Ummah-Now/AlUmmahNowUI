@@ -3682,6 +3682,8 @@ html.fanous-street .reading :is(.prose :is(h1, h2, h3, h4), .pb-b.pb-t-none .pb-
   border-radius: var(--aun-radius-card);
   box-shadow: none;
 }
+.apps-store-badge[hidden],
+.apps-store-more[hidden],
 .apps-spotlight-panel[hidden],
 .apps-spotlight[hidden],
 .apps-os-tab[hidden],
@@ -3689,6 +3691,49 @@ html.fanous-street .reading :is(.prose :is(h1, h2, h3, h4), .pb-b.pb-t-none .pb-
 .apps-compact-block[hidden],
 .apps-compact-row[hidden] {
   display: none;
+}
+.apps-store-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.5rem 1.5rem;
+}
+.apps-store-badge {
+  display: inline-block;
+  max-inline-size: 100%;
+  border-radius: 0.75rem;
+  color: var(--text);
+  text-decoration: none;
+}
+/* The badge file has Google's clear space inside: line up the badge itself, not its margin */
+.apps-store-googlePlay {
+  margin-inline-start: -0.75rem;
+}
+.apps-store-appStore {
+  margin-block: 0.75rem;
+}
+.apps-store-badge img {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+}
+.apps-store-badge span {
+  display: block;
+  padding: 0 0.75rem 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.apps-spotlight-panels:has(> :not([hidden])) + .apps-store-more {
+  margin-block-start: 0.875rem;
+  padding-block-start: 0.75rem;
+  border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+}
+.apps-mobile-view > .apps-spotlight:not([hidden]) ~ .apps-spotlight:not([hidden]) {
+  margin-block-start: 0.875rem;
+}
+.apps-store-more p,
+.apps-spotlight > .apps-other-label {
+  margin: 0;
 }
 .apps-unavailable-note {
   margin: 0;
