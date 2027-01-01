@@ -1179,6 +1179,9 @@ main {
 }
 .site-footer .wrap {
   display: grid;
+  /* with large text on a narrow phone a long word breaks, and never makes the page wider than the screen */
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   gap: 2rem;
   padding-block: 3rem 2rem;
 }
@@ -1301,6 +1304,7 @@ main {
 }
 .nl-submit {
   flex: 0 0 auto;
+  max-inline-size: 100%;
   border: 0;
   font: inherit;
   font-weight: 600;
