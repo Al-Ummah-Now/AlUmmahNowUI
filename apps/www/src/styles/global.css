@@ -223,6 +223,8 @@ html {
 
 body {
   min-height: 100vh;
+  /* with very large text a word can be longer than a phone is wide */
+  overflow-wrap: break-word;
   display: flex;
   flex-direction: column;
   font-size: 1.0625rem;
