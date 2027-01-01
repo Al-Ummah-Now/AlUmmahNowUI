@@ -1237,7 +1237,7 @@ main {
   grid-column: 1 / -1;
   display: grid;
   gap: 0.5rem 2rem;
-  padding: 1.5rem;
+  padding: min(1.5rem, 7.5vw);
   /* the footer's night colours, with the shared golden edge and glow (no inner ring) */
   background: color-mix(in srgb, var(--color-night) 70%, transparent);
   border: 1px solid var(--aun-glass-edge);
@@ -1261,7 +1261,7 @@ main {
 }
 .footer-newsletter-title {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: min(1.25rem, 12vw);
   color: var(--color-lantern);
 }
 .footer-newsletter-intro {
@@ -1305,6 +1305,7 @@ main {
 .nl-submit {
   flex: 0 0 auto;
   max-inline-size: 100%;
+  padding-inline: min(1.375rem, 7vw);
   border: 0;
   font: inherit;
   font-weight: 600;
