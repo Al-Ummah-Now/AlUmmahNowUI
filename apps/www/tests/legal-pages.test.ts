@@ -51,12 +51,20 @@ describe('Privacy Policy and Terms of Service pages (AlUmmahNow#1929)', () => {
   });
 
   it.each([
-    ['en', '## Ads and sponsorships', ['Our own team reviews and places each one', 'says who the sponsor is'], ['we do not choose ads from your watch history, activity, or profile', 'no outside ad networks, advertising SDKs, advertising ID, or cross-app tracking', 'We share only these totals', 'we will update this policy first'], 'Sponsors do not decide what we publish or how we moderate'],
-    ['ar', '## الإعلانات والرعايات', ['يراجع فريقنا كل إعلان وينشره بنفسه', 'ونذكر الجهة الراعية'], ['لا نختار الإعلانات بناءً على سجل مشاهدتك ولا نشاطك ولا ملفك الشخصي', 'لا نستخدم شبكات إعلانية خارجية ولا حزم إعلانات ولا معرّف الإعلانات', 'إلا هذه الأعداد الإجمالية', 'فسنحدّث هذه السياسة أولًا'], 'لا تقرّر الجهات الراعية ما ننشره'],
+    ['en', '## Ads and sponsorships', ['Our own team reviews and places each one', 'says who the sponsor is'], ['we do not choose ads from your watch history, activity, or profile', 'no outside ad networks, advertising SDKs, advertising ID, or cross-app tracking', 'We share only these totals', 'we will update this policy first'], ['does not mean that we endorse the sponsor', 'The creator whose video it appears beside has not endorsed it either', 'Sponsors do not decide what we publish or how we moderate']],
+    ['ar', '## الإعلانات والرعايات', ['يراجع فريقنا كل إعلان وينشره بنفسه', 'ونذكر الجهة الراعية'], ['لا نختار الإعلانات بناءً على سجل مشاهدتك ولا نشاطك ولا ملفك الشخصي', 'لا نستخدم شبكات إعلانية خارجية ولا حزم إعلانات ولا معرّف الإعلانات', 'إلا هذه الأعداد الإجمالية', 'فسنحدّث هذه السياسة أولًا'], ['لا يعني ظهور إعلان أننا نزكّي الجهة الراعية', 'ولا أن صانع المحتوى الذي يظهر الإعلان بجانب مرئياته يزكّيها', 'ولا تقرّر الجهات الراعية ما ننشره']],
   ] as const)('%s: Privacy and Terms say how ads and sponsorships work', (locale, heading, both, privacyOnly, termsOnly) => {
     const section = (slug: string) => builtinContent(locale).pages[slug]!.body.split(`${heading}\n`)[1]?.split('\n## ')[0];
     for (const text of [...both, ...privacyOnly]) expect(section('privacy')).toContain(text);
-    for (const text of [...both, termsOnly]) expect(section('terms')).toContain(text);
+    for (const text of [...both, ...termsOnly]) expect(section('terms')).toContain(text);
+  });
+
+  // The periods of AlUmmahNow apps/api-videos/src/lib/privacy/retention.ts
+  it.each([
+    ['en', ['from your watch history 18 months after you last watched it', 'for 13 months, with user IDs replaced by codes', 'after 30 days']],
+    ['ar', ['من سجل مشاهدتك بعد ١٨ شهرًا من آخر مشاهدة لها', 'لمدة ١٣ شهرًا، ونضع فيه رموزًا بدل معرّفات المستخدمين', 'بعد ٣٠ يومًا']],
+  ] as const)('%s: Privacy says how long watch history and the activity archive are kept', (locale, periods) => {
+    for (const text of periods) expect(builtinContent(locale).pages.privacy!.body).toContain(text);
   });
 
   it('Privacy does not say the viewer apps collect nothing, or that community activity is on the web only', () => {
