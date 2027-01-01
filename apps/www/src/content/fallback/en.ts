@@ -116,6 +116,7 @@ export const en: Builtin = {
         '- **Android crash reports and diagnostics:** our apps for Android and Android TV send scrubbed crash reports and basic usage and playback figures only if you turn on Diagnostics & crash reports. It is off by default, and the figures contain no viewing history. Turning it off deletes reports that are still waiting to be sent. Our apps for iPhone, iPad, Mac, and Apple TV do not send us crash reports.',
         '- **Data we do not collect:** we do not collect your precise location, contacts, calendar, health data, or advertising ID.',
         '- **Optional web analytics:** on our websites, optional analytics, experiments, and performance preferences stay off unless you choose to turn them on in Privacy settings, and you can revoke consent at any time.',
+        '- **Visitor count:** on our main website and our developer website, Cloudflare counts visits for us: the page, the country, the browser, the type of device, the site you came from, and how fast the page loads. It uses no cookies and does not identify you. This count does not depend on your Privacy settings.',
         '',
         '## Ads and sponsorships',
         '',
