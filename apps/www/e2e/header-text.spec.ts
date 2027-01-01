@@ -60,6 +60,10 @@ for (const text of [100, 130, 150, 200]) for (const l of LOCALES) for (const ins
         await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
         for (const width of WIDTHS) {
           await page.setViewportSize(size(width));
+          // Just after a resize Chrome still lays the page out as wide as before: wait until it fits the screen. One
+          // that stays too wide scrolls sideways
+          const fits = await page.waitForFunction((w) => window.innerWidth <= w && document.documentElement.scrollWidth <= document.documentElement.clientWidth, size(width).width, { timeout: 3_000 }).catch(() => null);
+          if (!fits) problems.add(`${width}px ${theme}: the page is ${await page.evaluate(() => document.documentElement.scrollWidth)}px wide`);
           const s = await measure(page);
           const say = (what: string) => problems.add(`${width}px ${theme}: ${what}`);
           const inBar = s.bar.map((b) => b.name);
