@@ -59,6 +59,18 @@ describe('Privacy Policy and Terms of Service pages (AlUmmahNow#1929)', () => {
     for (const text of [...both, ...termsOnly]) expect(section('terms')).toContain(text);
   });
 
+  // "Report this ad" (AlUmmahNow docs/features/ads.md): what a report keeps; no ads for our own other apps
+  it.each([
+    ['en', ['from the menu on the ad itself', 'sent without your account, even when you are signed in', 'which ad you reported, the reason, where the ad appeared, and any note you write'], 'we may stop the ad', '## Reporting content without an account'],
+    ['ar', ['من قائمة الإعلان نفسه', 'دون حسابك، حتى إن كنت قد سجّلت الدخول', 'الإعلان الذي أبلغت عنه والسبب ومكان ظهور الإعلان وأي ملاحظة تكتبها'], 'وقد نوقف الإعلان', '## الإبلاغ عن محتوى دون حساب'],
+  ] as const)('%s: Privacy and Terms say how to report an ad and what is kept', (locale, privacy, terms, named) => {
+    const { privacy: p, terms: t } = builtinContent(locale).pages;
+    for (const text of privacy) expect(p!.body).toContain(text);
+    expect(p!.body).toContain(named);
+    expect(t!.body).toContain(terms);
+    for (const page of [p, t]) expect(page!.body).not.toMatch(/our own other apps|لتطبيقاتنا وخدماتنا الأخرى/);
+  });
+
   // The periods of AlUmmahNow apps/api-videos/src/lib/privacy/retention.ts
   it.each([
     ['en', ['from your watch history 18 months after you last watched it', 'for 13 months, with user IDs replaced by codes', 'after 30 days']],
